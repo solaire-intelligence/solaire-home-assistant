@@ -6,14 +6,13 @@ Generated from the shipping firmware — if something here is missing on your
 device, it is either a register your inverter model does not implement or a
 firmware version difference. See [troubleshooting.md](troubleshooting.md).
 
-Entity IDs below assume the device has been renamed to the clean slug
-(`SI Gateway`, `SI Water`, `SI Pool`, `SI Gate`) as described in
-[entity-naming.md](entity-naming.md).
+Entity IDs assume the device slug the firmware reports by default
+(`SI Gateway`, `SI Water`, `SI Pool`, `SI Gate`). See
+[entity-naming.md](entity-naming.md) if yours differ.
 
-Entities marked *config* or *diagnostic* are hidden from the default
-auto-generated dashboard by Home Assistant, but they exist and can be placed on a
-card like any other.
-
+Entities marked *config* or *diagnostic* are hidden from Home Assistant's
+auto-generated dashboard, but they exist and can be placed on a card like any
+other.
 
 ---
 
@@ -551,43 +550,25 @@ card like any other.
 
 ---
 
-## SI Gate
+## SI Gate (single gate / garage)
 
-24 entities.
+7 entities.
 
 
 ### Sensors
 
 | Entity ID | Name | Unit | Category |
 |---|---|---|---|
-| `sensor.si_gate_bottom_gate_battery` | Bottom Gate Battery | V | diagnostic |
-| `sensor.si_gate_bottom_gate_uptime` | Bottom Gate Uptime | h | diagnostic |
-| `sensor.si_gate_bottom_gate_brownouts` | Bottom Gate Brownouts |  | diagnostic |
-| `sensor.si_gate_bottom_gate_boots` | Bottom Gate Boots |  | diagnostic |
-| `sensor.si_gate_bottom_gate_rssi` | Bottom Gate RSSI | dBm | diagnostic |
-| `sensor.si_gate_bottom_gate_remote_rssi` | Bottom Gate Remote RSSI | dBm | diagnostic |
-| `sensor.si_gate_serial_number` | Serial Number |  | diagnostic |
-| `sensor.si_gate_sequence_state` | Sequence State |  | diagnostic |
-| `sensor.si_gate_gate_state` | Gate State |  |  |
-| `sensor.si_gate_bottom_gate_reset_reason` | Bottom Gate Reset Reason |  | diagnostic |
+| `sensor.si_gate_temperature` | Temperature |  |  |
+| `sensor.si_gate_si_identity` | SI Identity |  | diagnostic |
+| `sensor.si_gate_si_serial` | SI Serial |  | diagnostic |
 
 
 ### Binary sensors
 
 | Entity ID | Name | Unit | Category |
 |---|---|---|---|
-| `binary_sensor.si_gate_gate_led` | Gate LED |  | diagnostic |
-| `binary_sensor.si_gate_motor_a_opening` | Motor A (Opening) |  | diagnostic |
-| `binary_sensor.si_gate_motor_b_closing` | Motor B (Closing) |  | diagnostic |
-| `binary_sensor.si_gate_both_gates_running` | Both Gates Running |  | diagnostic |
-| `binary_sensor.si_gate_bottom_gate_link` | Bottom Gate Link |  | diagnostic |
-
-
-### Numbers (settings)
-
-| Entity ID | Name | Unit | Category |
-|---|---|---|---|
-| `number.si_gate_both_gates_delay` | Both Gates Delay | s | config |
+| `binary_sensor.si_gate_gate_input` | Gate Input |  |  |
 
 
 ### Buttons
@@ -595,10 +576,11 @@ card like any other.
 | Entity ID | Name | Unit | Category |
 |---|---|---|---|
 | `button.si_gate_gate_trigger` | Gate Trigger |  |  |
-| `button.si_gate_pedestrian_trigger` | Pedestrian Trigger |  |  |
-| `button.si_gate_bottom_gate_trigger` | Bottom Gate Trigger |  |  |
-| `button.si_gate_bottom_pedestrian_trigger` | Bottom Pedestrian Trigger |  |  |
-| `button.si_gate_enter` | Enter |  |  |
-| `button.si_gate_exit` | Exit |  |  |
-| `button.si_gate_cancel_both_gates` | Cancel Both Gates |  |  |
-| `button.si_gate_open_both_gates` | Open Both Gates |  | config |
+| `button.si_gate_setup_claim_device` | Setup: Claim Device |  | config |
+
+
+### Text inputs
+
+| Entity ID | Name | Unit | Category |
+|---|---|---|---|
+| `text.si_gate_setup_client_id` | Setup: Client ID |  | config |

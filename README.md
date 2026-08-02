@@ -58,7 +58,8 @@ when Home Assistant is down.
 | SI Gateway — three-phase inverter | [`core/si-gateway-3phase.yaml`](dashboards/core/si-gateway-3phase.yaml) | [`pro/si-gateway-3phase.yaml`](dashboards/pro/si-gateway-3phase.yaml) |
 | SI Water — tank & borehole | [`core/si-water.yaml`](dashboards/core/si-water.yaml) | [`pro/si-water.yaml`](dashboards/pro/si-water.yaml) |
 | SI Pool — pump, heater, light | [`core/si-pool.yaml`](dashboards/core/si-pool.yaml) | [`pro/si-pool.yaml`](dashboards/pro/si-pool.yaml) |
-| SI Gate — two-gate access | [`core/si-gate.yaml`](dashboards/core/si-gate.yaml) | [`pro/si-gate.yaml`](dashboards/pro/si-gate.yaml) |
+| SI Gate — single gate | [`core/si-gate.yaml`](dashboards/core/si-gate.yaml) | [`pro/si-gate.yaml`](dashboards/pro/si-gate.yaml) |
+| SI Gate — garage door | [`core/si-garage.yaml`](dashboards/core/si-garage.yaml) | [`pro/si-garage.yaml`](dashboards/pro/si-garage.yaml) |
 
 **Core** uses nothing but built-in Home Assistant cards. Paste it in and it
 works — no HACS, no downloads, no restart.
@@ -68,6 +69,14 @@ works — no HACS, no downloads, no restart.
 installs from HACS. Same data, considerably better looking.
 
 Start with Core. Move to Pro when you feel like it.
+
+SI Gate is one board doing one job — pulse the opener's own pushbutton input and
+read a status contact back. Whether that is a driveway gate or a garage door is
+a matter of what it is wired to, so the two files differ only in wording and
+icons. Pick whichever reads right for the installation.
+
+There is also an [`examples/`](examples) folder for bespoke setups that are not
+shipping products — currently a two-gate property linked over ESP-NOW.
 
 ---
 
@@ -100,6 +109,9 @@ Full walkthrough with screenshots: [docs/getting-started.md](docs/getting-starte
   publishes, if you want to build your own cards.
 - **[Entity naming](docs/entity-naming.md)** — only needed if you run two of the
   same product, or adopted a device on pre-August-2026 firmware.
+- **[Garage as a real HA door](docs/garage-cover.md)** — a small firmware
+  addition turns the garage into a `cover` entity: standard garage card, voice
+  control, mobile app openable.
 - **[Troubleshooting](docs/troubleshooting.md)** — entities missing, `unknown`
   values, device not discovered.
 
