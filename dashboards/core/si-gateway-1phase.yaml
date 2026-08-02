@@ -92,11 +92,12 @@ views:
 
           - type: markdown
             content: >
-              **Export Control Mode (ECM)** is computed on the gateway itself and
-              broadcast to every other SI device on the network. Your pool pump,
-              geyser and relays stage themselves on and off against this number
-              with no Home Assistant automation in the loop — they keep doing it
-              even if Home Assistant is off.
+              **Energy Comfort Model (ECM)** — the gateway works out how much
+              energy is genuinely spare and broadcasts it to every other SI
+              device on the network. Your pool pump, geyser and relays bring
+              themselves on and off against that figure in priority order, with
+              no Home Assistant automation in the loop — they keep doing it even
+              if Home Assistant is off.
 
           - type: tile
             entity: sensor.si_gateway_si_surplus_scale

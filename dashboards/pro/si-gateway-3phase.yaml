@@ -227,9 +227,10 @@ views:
 
           - type: markdown
             content: >
-              **Export Control Mode** is computed on the gateway and broadcast to
-              every SI device on the network. Your pool pump, geyser and relays
-              stage themselves against this number with no Home Assistant
+              **Energy Comfort Model** — the gateway works out how much energy
+              is genuinely spare and broadcasts it to every SI device on the
+              network. Your pool pump, geyser and relays bring themselves on
+              against that figure in priority order, with no Home Assistant
               automation in the loop.
 
           - type: custom:mushroom-template-card

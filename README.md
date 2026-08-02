@@ -37,12 +37,16 @@ Which means:
 If you want to build HA automations on top, nothing stops you. The point is that
 you do not have to.
 
-### ECM — Export Control Mode
+### ECM — Energy Comfort Model
 
-The SI Gateway reads your inverter over RS485 and computes a **surplus figure**
-on-device, then broadcasts it to every other SI device on the network. Your pool
-pump, geyser and relay channels each have their own surplus threshold and stage
-themselves on and off in priority order as the sun climbs.
+The SI Gateway reads your inverter over RS485 and works out, on-device, how much
+energy is genuinely spare right now. It broadcasts that figure to every other SI
+device on the network.
+
+Your pool pump, geyser and relay channels each hold their own threshold against
+it. As the sun climbs they bring themselves on in priority order; as it drops
+they stand themselves down again. The comfort you want, taken from the energy you
+have — without the loads fighting each other or dragging the house onto the grid.
 
 Give the load you care about most the lowest threshold. That is the whole
 configuration. There is no automation to write, and the staging keeps working
