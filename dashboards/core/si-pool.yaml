@@ -1,0 +1,266 @@
+# =============================================================================
+# SI Pool — pump, heat pump, light, filter health and surplus-driven running
+# Core cards only. No HACS, no custom cards, no template sensors.
+# =============================================================================
+# Device slug assumed: si_pool
+#
+# The timer, the dry-run protection, the filter watch and the ECM staging all
+# run on the ESP32. This dashboard shows you what it decided and why.
+#
+# Paste into: Settings > Dashboards > (your dashboard) > Edit > 3 dots >
+#             Raw configuration editor
+# =============================================================================
+
+views:
+  - title: Pool
+    path: pool
+    icon: mdi:pool
+    type: sections
+    max_columns: 3
+    sections:
+
+      # ------------------------------------------------------------ CONTROL --
+      - type: grid
+        cards:
+          - type: heading
+            heading: Pool
+            heading_style: title
+            icon: mdi:pool
+
+          - type: tile
+            entity: switch.si_pool_pump
+            name: Pump
+            icon: mdi:pump
+            features:
+              - type: toggle
+
+          - type: tile
+            entity: switch.si_pool_heat_pump
+            name: Heat pump
+            icon: mdi:heat-pump
+            features:
+              - type: toggle
+
+          - type: tile
+            entity: switch.si_pool_light
+            name: Pool light
+            icon: mdi:lightbulb
+            features:
+              - type: toggle
+
+          - type: tile
+            entity: switch.si_pool_spare_relay
+            name: Spare relay
+            icon: mdi:electric-switch
+            features:
+              - type: toggle
+
+          - type: gauge
+            entity: sensor.si_pool_pool_temperature
+            name: Water temperature
+            min: 5
+            max: 40
+            needle: true
+            severity:
+              green: 26
+              yellow: 18
+              red: 5
+
+      # ---------------------------------------------------------------- WHY --
+      - type: grid
+        cards:
+          - type: heading
+            heading: Why it is doing that
+            heading_style: title
+            icon: mdi:comment-question
+
+          - type: markdown
+            content: >
+              These two lines are written by the controller itself. If the pump is
+              off when you expected it on, the reason is here — not buried in a
+              Home Assistant automation trace.
+
+          - type: tile
+            entity: sensor.si_pool_ecm_pump_reason
+            name: Pump
+            icon: mdi:information-outline
+
+          - type: tile
+            entity: sensor.si_pool_ecm_heater_reason
+            name: Heat pump
+            icon: mdi:information-outline
+
+          - type: tile
+            entity: binary_sensor.si_pool_ecm_available
+            name: Surplus data available
+            icon: mdi:transit-connection-variant
+
+          - type: tile
+            entity: sensor.si_pool_ecm_value
+            name: Surplus value
+            icon: mdi:gauge
+
+      # ------------------------------------------------------------- HEALTH --
+      - type: grid
+        cards:
+          - type: heading
+            heading: Filter & protection
+            heading_style: title
+            icon: mdi:air-filter
+
+          - type: tile
+            entity: sensor.si_pool_filter_status
+            name: Filter status
+            icon: mdi:air-filter
+
+          - type: tile
+            entity: binary_sensor.si_pool_filter_needs_attention
+            name: Needs attention
+            icon: mdi:alert
+            color: orange
+
+          - type: tile
+            entity: binary_sensor.si_pool_dry_run_tripped
+            name: Dry run tripped
+            icon: mdi:water-off
+            color: red
+
+          - type: button
+            entity: button.si_pool_dry_run_reset
+            name: Reset dry run trip
+            icon: mdi:restart-alert
+            show_state: false
+            tap_action:
+              action: toggle
+
+          - type: entities
+            title: Pump electrics
+            entities:
+              - entity: sensor.si_pool_pool_meter_power
+                name: Power
+              - entity: sensor.si_pool_pool_meter_current
+                name: Current
+              - entity: sensor.si_pool_pool_meter_voltage
+                name: Voltage
+
+      # ------------------------------------------------------------- CHARTS --
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: History
+            heading_style: title
+            icon: mdi:chart-line
+
+          - type: history-graph
+            hours_to_show: 48
+            title: Water temperature
+            entities:
+              - entity: sensor.si_pool_pool_temperature
+                name: Pool
+
+          - type: history-graph
+            hours_to_show: 24
+            title: Pump power & runtime
+            entities:
+              - entity: sensor.si_pool_pool_meter_power
+                name: Pump power
+              - entity: switch.si_pool_pump
+                name: Pump
+              - entity: switch.si_pool_heat_pump
+                name: Heat pump
+
+  # ===========================================================================
+  - title: Setup
+    path: pool-setup
+    icon: mdi:cog
+    type: sections
+    max_columns: 3
+    sections:
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: What is allowed to run
+            heading_style: title
+            icon: mdi:toggle-switch
+
+          - type: entities
+            entities:
+              - entity: switch.si_pool_pump_timer_enable
+                name: Timer
+              - entity: switch.si_pool_heat_pump_enable
+                name: Heat pump allowed
+              - entity: switch.si_pool_ecm_enable
+                name: Surplus control (ECM)
+              - entity: switch.si_pool_dry_run_protection_enable
+                name: Dry run protection
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Timer
+            heading_style: title
+            icon: mdi:clock-outline
+
+          - type: entities
+            title: Window 1
+            entities:
+              - entity: number.si_pool_pump_start_hour
+                name: Start hour
+              - entity: number.si_pool_pump_stop_hour
+                name: Stop hour
+
+          - type: entities
+            title: Window 2
+            entities:
+              - entity: number.si_pool_pump_2_start_hour
+                name: Start hour
+              - entity: number.si_pool_pump_2_stop_hour
+                name: Stop hour
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Surplus thresholds
+            heading_style: title
+            icon: mdi:leaf
+
+          - type: markdown
+            content: >
+              Give the load you care about most the **lowest** threshold — loads
+              stage on in ascending threshold order as surplus climbs.
+
+          - type: entities
+            entities:
+              - entity: number.si_pool_pool_pump_ecm_threshold
+                name: Pump threshold
+              - entity: number.si_pool_pool_heater_ecm_threshold
+                name: Heat pump threshold
+              - entity: number.si_pool_ecm_hysteresis
+                name: Hysteresis
+              - entity: number.si_pool_pump_ecm_min_runtime
+                name: Pump minimum runtime
+              - entity: number.si_pool_heater_ecm_min_runtime
+                name: Heat pump minimum runtime
+              - entity: number.si_pool_ecm_stale_timeout
+                name: Surplus stale timeout
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Protection & targets
+            heading_style: title
+            icon: mdi:shield-check
+
+          - type: entities
+            entities:
+              - entity: number.si_pool_pool_target_temperature
+                name: Target temperature
+              - entity: number.si_pool_filter_clean_threshold
+                name: Filter clean threshold
+              - entity: number.si_pool_dry_run_grace_seconds
+                name: Dry run grace period
+              - type: divider
+              - entity: sensor.si_pool_serial_number
+                name: Serial number

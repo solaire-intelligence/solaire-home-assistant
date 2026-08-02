@@ -1,0 +1,422 @@
+# =============================================================================
+# SI Water — tank level, borehole and municipal fill automation  ·  PRO
+# =============================================================================
+# Requires (install via HACS > Frontend):
+#   • Mushroom       https://github.com/piitaya/lovelace-mushroom
+#   • ApexCharts     https://github.com/RomRider/apexcharts-card
+#
+# Device slug assumed: si_water
+# =============================================================================
+
+views:
+  - title: Water
+    path: water
+    icon: mdi:water
+    type: sections
+    max_columns: 3
+    sections:
+
+      # --------------------------------------------------------------- TANK --
+      - type: grid
+        cards:
+          - type: heading
+            heading: Tank
+            heading_style: title
+            icon: mdi:storage-tank
+
+          - type: custom:mushroom-chips-card
+            alignment: center
+            chips:
+              - type: template
+                entity: sensor.si_water_water_system_status
+                icon: mdi:state-machine
+                icon_color: >-
+                  {% set s = states('sensor.si_water_water_system_status') | lower %}
+                  {% if 'critical' in s %}red
+                  {% elif 'emergency' in s %}deep-orange
+                  {% elif 'municipal' in s %}blue
+                  {% elif 'fill' in s or 'top' in s %}green
+                  {% else %}grey{% endif %}
+                content: "{{ states('sensor.si_water_water_system_status') }}"
+              - type: template
+                entity: switch.si_water_auto_mode
+                icon: mdi:robot
+                icon_color: "{{ 'green' if is_state('switch.si_water_auto_mode','on') else 'grey' }}"
+                content: "{{ 'Auto' if is_state('switch.si_water_auto_mode','on') else 'Manual' }}"
+                tap_action:
+                  action: toggle
+              - type: conditional
+                conditions:
+                  - entity: binary_sensor.si_water_borehole_fault
+                    state: "on"
+                chip:
+                  type: template
+                  entity: binary_sensor.si_water_borehole_fault
+                  icon: mdi:pump-off
+                  icon_color: red
+                  content: Borehole fault
+
+          - type: custom:mushroom-template-card
+            primary: >-
+              {{ states('sensor.si_water_tank_level') | round(0) }}% full
+            secondary: >-
+              {{ states('sensor.si_water_tank_volume_l') | round(0) }} L ·
+              {{ states('sensor.si_water_water_level_cm') | round(0) }} cm deep
+            icon: >-
+              {% set l = states('sensor.si_water_tank_level') | float(0) %}
+              {% if l > 75 %}mdi:cup-water
+              {% elif l > 40 %}mdi:cup
+              {% else %}mdi:cup-outline{% endif %}
+            icon_color: >-
+              {% set l = states('sensor.si_water_tank_level') | float(0) %}
+              {% if l > 50 %}blue{% elif l > 25 %}orange{% else %}red{% endif %}
+            entity: sensor.si_water_tank_level
+
+          - type: gauge
+            entity: sensor.si_water_tank_level
+            name: Tank level
+            unit: "%"
+            min: 0
+            max: 100
+            severity:
+              green: 50
+              yellow: 25
+              red: 0
+
+          - type: custom:apexcharts-card
+            header:
+              show: true
+              title: Tank level
+              show_states: true
+            graph_span: 3d
+            apex_config:
+              chart:
+                height: 220
+              yaxis:
+                min: 0
+                max: 100
+            series:
+              - entity: sensor.si_water_tank_level
+                name: Level
+                type: area
+                curve: smooth
+                opacity: 0.3
+                color: "#1e88e5"
+
+      # --------------------------------------------------------------- PUMP --
+      - type: grid
+        cards:
+          - type: heading
+            heading: Pumps & valves
+            heading_style: title
+            icon: mdi:pump
+
+          - type: grid
+            columns: 2
+            square: false
+            cards:
+              - type: custom:mushroom-template-card
+                primary: Borehole
+                secondary: >-
+                  {{ 'Running' if is_state('switch.si_water_borehole_pump','on') else 'Stopped' }} ·
+                  {{ states('sensor.si_water_water_inflow_rate_esp') | round(1) }} L/min
+                icon: mdi:pump
+                icon_color: "{{ 'green' if is_state('switch.si_water_borehole_pump','on') else 'grey' }}"
+                entity: switch.si_water_borehole_pump
+                tap_action:
+                  action: toggle
+              - type: custom:mushroom-template-card
+                primary: Municipal
+                secondary: >-
+                  {{ 'Open' if is_state('switch.si_water_solenoid_valve','on') else 'Closed' }}
+                icon: mdi:pipe-valve
+                icon_color: "{{ 'blue' if is_state('switch.si_water_solenoid_valve','on') else 'grey' }}"
+                entity: switch.si_water_solenoid_valve
+                tap_action:
+                  action: toggle
+
+          - type: markdown
+            content: >
+              Manual switching works, but with **Auto mode** on the device takes
+              control back at its next 60-second evaluation. Turn Auto mode off to
+              hold a pump by hand.
+
+          - type: custom:mushroom-template-card
+            primary: Flow
+            secondary: >-
+              In {{ states('sensor.si_water_water_inflow_rate_esp') | round(1) }} L/min ·
+              Out {{ states('sensor.si_water_water_outflow_rate_esp') | round(1) }} L/min
+            icon: mdi:waves-arrow-right
+            icon_color: >-
+              {% if states('sensor.si_water_water_flow_rate_esp') | float(0) | abs > 0.5 %}cyan{% else %}grey{% endif %}
+            entity: sensor.si_water_water_flow_rate_esp
+
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: binary_sensor.si_water_borehole_fault
+                state: "on"
+            card:
+              type: custom:mushroom-template-card
+              primary: Borehole fault latched
+              secondary: >-
+                Retry wait {{ states('sensor.si_water_retry_wait_remaining_s') | int(0) }} s ·
+                tap to reset
+              icon: mdi:restart-alert
+              icon_color: red
+              entity: button.si_water_borehole_fault_reset
+              tap_action:
+                action: toggle
+
+      # ------------------------------------------------------------- ALARMS --
+      - type: grid
+        cards:
+          - type: heading
+            heading: Alarms
+            heading_style: title
+            icon: mdi:alert
+
+          - type: grid
+            columns: 2
+            square: false
+            cards:
+              - type: custom:mushroom-template-card
+                primary: Critical
+                secondary: "{{ 'ACTIVE' if is_state('binary_sensor.si_water_critical_warning','on') else 'Clear' }}"
+                icon: mdi:alert-octagon
+                icon_color: "{{ 'red' if is_state('binary_sensor.si_water_critical_warning','on') else 'grey' }}"
+                entity: binary_sensor.si_water_critical_warning
+              - type: custom:mushroom-template-card
+                primary: Low tank
+                secondary: "{{ 'ACTIVE' if is_state('binary_sensor.si_water_low_tank_warning','on') else 'Clear' }}"
+                icon: mdi:water-alert
+                icon_color: "{{ 'orange' if is_state('binary_sensor.si_water_low_tank_warning','on') else 'grey' }}"
+                entity: binary_sensor.si_water_low_tank_warning
+              - type: custom:mushroom-template-card
+                primary: Borehole
+                secondary: "{{ 'FAULT' if is_state('binary_sensor.si_water_borehole_fault','on') else 'Healthy' }}"
+                icon: mdi:pump-off
+                icon_color: "{{ 'red' if is_state('binary_sensor.si_water_borehole_fault','on') else 'grey' }}"
+                entity: binary_sensor.si_water_borehole_fault
+              - type: custom:mushroom-template-card
+                primary: Low flow
+                secondary: "{{ 'ACTIVE' if is_state('binary_sensor.si_water_low_flow_warning','on') else 'Clear' }}"
+                icon: mdi:water-off
+                icon_color: "{{ 'orange' if is_state('binary_sensor.si_water_low_flow_warning','on') else 'grey' }}"
+                entity: binary_sensor.si_water_low_flow_warning
+
+      # -------------------------------------------------------------- USAGE --
+      - type: grid
+        cards:
+          - type: heading
+            heading: Usage
+            heading_style: title
+            icon: mdi:chart-box
+
+          - type: grid
+            columns: 2
+            square: false
+            cards:
+              - type: custom:mushroom-template-card
+                primary: Used today
+                secondary: "{{ states('sensor.si_water_water_outflow_today_esp') | round(0) }} L"
+                icon: mdi:water-minus
+                icon_color: orange
+                entity: sensor.si_water_water_outflow_today_esp
+              - type: custom:mushroom-template-card
+                primary: Filled today
+                secondary: "{{ states('sensor.si_water_water_inflow_today_esp') | round(0) }} L"
+                icon: mdi:water-plus
+                icon_color: green
+                entity: sensor.si_water_water_inflow_today_esp
+
+          - type: custom:apexcharts-card
+            header:
+              show: true
+              title: Daily in / out
+            graph_span: 14d
+            span:
+              end: day
+            apex_config:
+              chart:
+                height: 240
+                type: bar
+            series:
+              - entity: sensor.si_water_water_inflow_today_esp
+                name: Filled
+                type: column
+                group_by:
+                  func: max
+                  duration: 1d
+                color: "#43a047"
+              - entity: sensor.si_water_water_outflow_today_esp
+                name: Used
+                type: column
+                group_by:
+                  func: max
+                  duration: 1d
+                color: "#fb8c00"
+
+          - type: entities
+            title: Recent draw events
+            entities:
+              - entity: sensor.si_water_last_water_event
+                name: Last
+              - entity: sensor.si_water_previous_water_event
+                name: Previous
+              - entity: sensor.si_water_earlier_water_event
+                name: Earlier
+
+          - type: entities
+            title: Totals
+            entities:
+              - entity: sensor.si_water_water_outflow_month_esp
+                name: Used this month
+              - entity: sensor.si_water_water_inflow_month_esp
+                name: Filled this month
+              - type: divider
+              - entity: sensor.si_water_water_outflow_total_esp
+                name: Used lifetime
+              - entity: sensor.si_water_water_inflow_total_esp
+                name: Filled lifetime
+
+  # ===========================================================================
+  - title: Setup
+    path: water-setup
+    icon: mdi:cog
+    type: sections
+    max_columns: 3
+    sections:
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Fill strategies
+            heading_style: title
+            icon: mdi:toggle-switch
+
+          - type: markdown
+            content: >
+              Priority order on the device is **Critical override → Emergency →
+              Normal fill → Municipal**. Daily top-up is time-triggered.
+
+          - type: entities
+            entities:
+              - entity: switch.si_water_borehole_enabled
+                name: Borehole
+              - entity: switch.si_water_borehole_schedule_enabled
+                name: Borehole schedule
+              - entity: switch.si_water_daily_top_up_enabled
+                name: Daily top-up
+              - entity: switch.si_water_normal_fill_enabled
+                name: Normal fill
+              - entity: switch.si_water_emergency_fill_enabled
+                name: Emergency fill
+              - entity: switch.si_water_municipal_backup_enabled
+                name: Municipal backup
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Set points
+            heading_style: title
+            icon: mdi:water-percent
+
+          - type: entities
+            title: Normal fill
+            entities:
+              - entity: number.si_water_normal_fill_start_below
+                name: Start below
+              - entity: number.si_water_normal_fill_stop_at
+                name: Stop at
+          - type: entities
+            title: Emergency fill
+            entities:
+              - entity: number.si_water_emergency_fill_start
+                name: Start
+              - entity: number.si_water_emergency_fill_stop
+                name: Stop
+          - type: entities
+            title: Municipal backup
+            entities:
+              - entity: number.si_water_municipal_fill_start
+                name: Start
+              - entity: number.si_water_municipal_fill_stop
+                name: Stop
+          - type: entities
+            title: Critical
+            entities:
+              - entity: number.si_water_critical_override
+                name: Critical override
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Schedules
+            heading_style: title
+            icon: mdi:clock-outline
+
+          - type: entities
+            title: Borehole window
+            entities:
+              - entity: number.si_water_borehole_schedule_start_hour
+                name: Start hour
+              - entity: number.si_water_borehole_schedule_start_minute
+                name: Start minute
+              - entity: number.si_water_borehole_schedule_stop_hour
+                name: Stop hour
+              - entity: number.si_water_borehole_schedule_stop_minute
+                name: Stop minute
+          - type: entities
+            title: Daily top-up
+            entities:
+              - entity: number.si_water_daily_top_up_hour
+                name: Hour
+              - entity: number.si_water_daily_top_up_minute
+                name: Minute
+              - entity: number.si_water_daily_top_up_target
+                name: Target level
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Tank & protection
+            heading_style: title
+            icon: mdi:shield-check
+
+          - type: entities
+            title: Geometry
+            entities:
+              - entity: number.si_water_tank_total_volume_config_l
+                name: Total volume (L)
+              - entity: number.si_water_tank_height_config_cm
+                name: Tank height (cm)
+              - entity: number.si_water_low_level_warning_config
+                name: Low level warning (%)
+              - entity: number.si_water_water_event_threshold
+                name: Draw event threshold (L)
+              - entity: sensor.si_water_water_level_raw
+                name: Raw sensor reading
+          - type: entities
+            title: Dry-run protection
+            entities:
+              - entity: number.si_water_minimum_flow_rate_l_min
+                name: Minimum flow rate
+              - entity: number.si_water_no_flow_timeout_min
+                name: No-flow timeout
+              - entity: number.si_water_maximum_retry_count
+                name: Maximum retries
+          - type: entities
+            title: Maintenance
+            entities:
+              - entity: sensor.si_water_serial_number
+                name: Serial number
+              - entity: light.si_water_status_led
+                name: Status LED
+              - type: divider
+              - entity: button.si_water_reset_water_totals
+                name: Reset totals
+              - entity: button.si_water_reset_water_events
+                name: Reset draw events
+              - entity: button.si_water_restart_device
+                name: Restart device

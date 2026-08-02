@@ -1,0 +1,377 @@
+# =============================================================================
+# SI Water — tank level, borehole and municipal fill automation
+# Core cards only. No HACS, no custom cards, no template sensors.
+# =============================================================================
+# Device slug assumed: si_water
+#
+# Everything on this dashboard is a *view* of logic that already runs on the
+# ESP32. Home Assistant is not deciding when the pump runs — the device is.
+# Pull the network cable and the tank still fills.
+#
+# Paste into: Settings > Dashboards > (your dashboard) > Edit > 3 dots >
+#             Raw configuration editor
+# =============================================================================
+
+views:
+  - title: Water
+    path: water
+    icon: mdi:water
+    type: sections
+    max_columns: 3
+    sections:
+
+      # --------------------------------------------------------------- TANK --
+      - type: grid
+        cards:
+          - type: heading
+            heading: Tank
+            heading_style: title
+            icon: mdi:storage-tank
+
+          - type: gauge
+            entity: sensor.si_water_tank_level
+            name: Tank level
+            unit: "%"
+            min: 0
+            max: 100
+            needle: false
+            severity:
+              green: 50
+              yellow: 25
+              red: 0
+
+          - type: tile
+            entity: sensor.si_water_tank_volume_l
+            name: Volume
+            icon: mdi:cup-water
+
+          - type: tile
+            entity: sensor.si_water_water_level_cm
+            name: Depth
+            icon: mdi:arrow-expand-vertical
+
+          - type: tile
+            entity: sensor.si_water_water_system_status
+            name: System status
+            icon: mdi:state-machine
+
+          - type: tile
+            entity: sensor.si_water_water_flow_rate_esp
+            name: Flow rate
+            icon: mdi:waves-arrow-right
+
+      # ------------------------------------------------------------- ALARMS --
+      - type: grid
+        cards:
+          - type: heading
+            heading: Alarms
+            heading_style: title
+            icon: mdi:alert
+
+          - type: tile
+            entity: binary_sensor.si_water_critical_warning
+            name: Critical level
+            icon: mdi:alert-octagon
+            color: red
+
+          - type: tile
+            entity: binary_sensor.si_water_low_tank_warning
+            name: Low tank
+            icon: mdi:water-alert
+            color: orange
+
+          - type: tile
+            entity: binary_sensor.si_water_borehole_fault
+            name: Borehole fault
+            icon: mdi:pump-off
+            color: red
+
+          - type: tile
+            entity: binary_sensor.si_water_low_flow_warning
+            name: Low flow
+            icon: mdi:water-off
+            color: orange
+
+          - type: tile
+            entity: sensor.si_water_retry_wait_remaining_s
+            name: Retry wait
+            icon: mdi:timer-sand
+
+          - type: button
+            entity: button.si_water_borehole_fault_reset
+            name: Reset borehole fault
+            icon: mdi:restart-alert
+            show_state: false
+            tap_action:
+              action: toggle
+
+      # ------------------------------------------------------------- PUMPS ---
+      - type: grid
+        cards:
+          - type: heading
+            heading: Pumps & valves
+            heading_style: title
+            icon: mdi:pump
+
+          - type: tile
+            entity: switch.si_water_borehole_pump
+            name: Borehole pump
+            icon: mdi:pump
+            features:
+              - type: toggle
+
+          - type: tile
+            entity: switch.si_water_solenoid_valve
+            name: Municipal valve
+            icon: mdi:pipe-valve
+            features:
+              - type: toggle
+
+          - type: markdown
+            content: >
+              Manual switching is available, but with **Auto mode** on the device
+              takes control back at the next 60-second evaluation. Turn Auto mode
+              off if you want to hold a pump on or off by hand.
+
+          - type: tile
+            entity: switch.si_water_auto_mode
+            name: Auto mode
+            icon: mdi:robot
+            features:
+              - type: toggle
+
+      # ------------------------------------------------------------- MODES ---
+      - type: grid
+        cards:
+          - type: heading
+            heading: Fill strategies
+            heading_style: title
+            icon: mdi:toggle-switch
+
+          - type: markdown
+            content: >
+              Priority order on the device is **Critical override → Emergency →
+              Normal fill → Municipal**. Daily top-up is time-triggered.
+
+          - type: entities
+            title: Enabled strategies
+            entities:
+              - entity: switch.si_water_borehole_enabled
+                name: Borehole
+              - entity: switch.si_water_borehole_schedule_enabled
+                name: Borehole schedule
+              - entity: switch.si_water_daily_top_up_enabled
+                name: Daily top-up
+              - entity: switch.si_water_normal_fill_enabled
+                name: Normal fill
+              - entity: switch.si_water_emergency_fill_enabled
+                name: Emergency fill
+              - entity: switch.si_water_municipal_backup_enabled
+                name: Municipal backup
+
+      # -------------------------------------------------------------- USAGE --
+      - type: grid
+        cards:
+          - type: heading
+            heading: Usage
+            heading_style: title
+            icon: mdi:chart-box
+
+          - type: tile
+            entity: sensor.si_water_water_outflow_today_esp
+            name: Used today
+            icon: mdi:water-minus
+
+          - type: tile
+            entity: sensor.si_water_water_inflow_today_esp
+            name: Filled today
+            icon: mdi:water-plus
+
+          - type: entities
+            title: Totals
+            entities:
+              - entity: sensor.si_water_water_outflow_month_esp
+                name: Used this month
+              - entity: sensor.si_water_water_inflow_month_esp
+                name: Filled this month
+              - type: divider
+              - entity: sensor.si_water_water_outflow_total_esp
+                name: Used lifetime
+              - entity: sensor.si_water_water_inflow_total_esp
+                name: Filled lifetime
+
+          - type: entities
+            title: Recent draw events
+            entities:
+              - entity: sensor.si_water_last_water_event
+                name: Last
+              - entity: sensor.si_water_previous_water_event
+                name: Previous
+              - entity: sensor.si_water_earlier_water_event
+                name: Earlier
+
+          - type: entities
+            title: Rates
+            entities:
+              - entity: sensor.si_water_water_inflow_rate_esp
+                name: Inflow
+              - entity: sensor.si_water_water_outflow_rate_esp
+                name: Outflow
+
+      # ------------------------------------------------------------- CHARTS --
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: History
+            heading_style: title
+            icon: mdi:chart-line
+
+          - type: history-graph
+            hours_to_show: 48
+            title: Tank level
+            entities:
+              - entity: sensor.si_water_tank_level
+                name: Level
+
+          - type: history-graph
+            hours_to_show: 24
+            title: Pump activity
+            entities:
+              - entity: switch.si_water_borehole_pump
+                name: Borehole
+              - entity: switch.si_water_solenoid_valve
+                name: Municipal
+              - entity: sensor.si_water_water_flow_rate_esp
+                name: Flow
+
+  # ===========================================================================
+  - title: Setup
+    path: water-setup
+    icon: mdi:cog
+    type: sections
+    max_columns: 3
+    sections:
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Tank geometry
+            heading_style: title
+            icon: mdi:ruler
+
+          - type: entities
+            entities:
+              - entity: number.si_water_tank_total_volume_config_l
+                name: Total volume (L)
+              - entity: number.si_water_tank_height_config_cm
+                name: Tank height (cm)
+              - entity: number.si_water_low_level_warning_config
+                name: Low level warning (%)
+              - entity: number.si_water_water_event_threshold
+                name: Draw event threshold (L)
+              - entity: sensor.si_water_water_level_raw
+                name: Raw sensor reading
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Fill set points
+            heading_style: title
+            icon: mdi:water-percent
+
+          - type: entities
+            title: Normal fill
+            entities:
+              - entity: number.si_water_normal_fill_start_below
+                name: Start below
+              - entity: number.si_water_normal_fill_stop_at
+                name: Stop at
+
+          - type: entities
+            title: Emergency fill
+            entities:
+              - entity: number.si_water_emergency_fill_start
+                name: Start
+              - entity: number.si_water_emergency_fill_stop
+                name: Stop
+
+          - type: entities
+            title: Municipal backup
+            entities:
+              - entity: number.si_water_municipal_fill_start
+                name: Start
+              - entity: number.si_water_municipal_fill_stop
+                name: Stop
+
+          - type: entities
+            title: Critical
+            entities:
+              - entity: number.si_water_critical_override
+                name: Critical override
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Schedules
+            heading_style: title
+            icon: mdi:clock-outline
+
+          - type: entities
+            title: Borehole window
+            entities:
+              - entity: number.si_water_borehole_schedule_start_hour
+                name: Start hour
+              - entity: number.si_water_borehole_schedule_start_minute
+                name: Start minute
+              - entity: number.si_water_borehole_schedule_stop_hour
+                name: Stop hour
+              - entity: number.si_water_borehole_schedule_stop_minute
+                name: Stop minute
+
+          - type: entities
+            title: Daily top-up
+            entities:
+              - entity: number.si_water_daily_top_up_hour
+                name: Hour
+              - entity: number.si_water_daily_top_up_minute
+                name: Minute
+              - entity: number.si_water_daily_top_up_target
+                name: Target level
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Protection
+            heading_style: title
+            icon: mdi:shield-check
+
+          - type: entities
+            entities:
+              - entity: number.si_water_minimum_flow_rate_l_min
+                name: Minimum flow rate
+              - entity: number.si_water_no_flow_timeout_min
+                name: No-flow timeout
+              - entity: number.si_water_maximum_retry_count
+                name: Maximum retries
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Maintenance
+            heading_style: title
+            icon: mdi:wrench
+
+          - type: entities
+            entities:
+              - entity: sensor.si_water_serial_number
+                name: Serial number
+              - entity: light.si_water_status_led
+                name: Status LED
+              - type: divider
+              - entity: button.si_water_reset_water_totals
+                name: Reset totals
+              - entity: button.si_water_reset_water_events
+                name: Reset draw events
+              - entity: button.si_water_restart_device
+                name: Restart device

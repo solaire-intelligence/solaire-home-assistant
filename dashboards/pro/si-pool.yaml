@@ -1,0 +1,324 @@
+# =============================================================================
+# SI Pool — pump, heat pump, light, filter health, surplus running  ·  PRO
+# =============================================================================
+# Requires (install via HACS > Frontend):
+#   • Mushroom       https://github.com/piitaya/lovelace-mushroom
+#   • ApexCharts     https://github.com/RomRider/apexcharts-card
+#
+# Device slug assumed: si_pool
+# =============================================================================
+
+views:
+  - title: Pool
+    path: pool
+    icon: mdi:pool
+    type: sections
+    max_columns: 3
+    sections:
+
+      # ------------------------------------------------------------ CONTROL --
+      - type: grid
+        cards:
+          - type: heading
+            heading: Pool
+            heading_style: title
+            icon: mdi:pool
+
+          - type: custom:mushroom-chips-card
+            alignment: center
+            chips:
+              - type: template
+                entity: sensor.si_pool_pool_temperature
+                icon: mdi:pool-thermometer
+                icon_color: >-
+                  {% set t = states('sensor.si_pool_pool_temperature') | float(0) %}
+                  {% if t >= 26 %}red{% elif t >= 20 %}green{% else %}blue{% endif %}
+                content: "{{ states('sensor.si_pool_pool_temperature') | round(1) }} °C"
+              - type: template
+                entity: binary_sensor.si_pool_ecm_available
+                icon: mdi:leaf
+                icon_color: "{{ 'green' if is_state('binary_sensor.si_pool_ecm_available','on') else 'grey' }}"
+                content: "Surplus {{ states('sensor.si_pool_ecm_value') }}"
+              - type: conditional
+                conditions:
+                  - entity: binary_sensor.si_pool_dry_run_tripped
+                    state: "on"
+                chip:
+                  type: template
+                  entity: binary_sensor.si_pool_dry_run_tripped
+                  icon: mdi:water-off
+                  icon_color: red
+                  content: Dry run tripped
+              - type: conditional
+                conditions:
+                  - entity: binary_sensor.si_pool_filter_needs_attention
+                    state: "on"
+                chip:
+                  type: template
+                  entity: binary_sensor.si_pool_filter_needs_attention
+                  icon: mdi:air-filter
+                  icon_color: orange
+                  content: Filter
+
+          - type: grid
+            columns: 2
+            square: false
+            cards:
+              - type: custom:mushroom-template-card
+                primary: Pump
+                secondary: >-
+                  {% if is_state('switch.si_pool_pump','on') %}
+                    {{ states('sensor.si_pool_pool_meter_power') | int(0) }} W
+                  {% else %}Off{% endif %}
+                icon: mdi:pump
+                icon_color: "{{ 'teal' if is_state('switch.si_pool_pump','on') else 'grey' }}"
+                entity: switch.si_pool_pump
+                tap_action:
+                  action: toggle
+              - type: custom:mushroom-template-card
+                primary: Heat pump
+                secondary: "{{ 'Running' if is_state('switch.si_pool_heat_pump','on') else 'Off' }}"
+                icon: mdi:heat-pump
+                icon_color: "{{ 'deep-orange' if is_state('switch.si_pool_heat_pump','on') else 'grey' }}"
+                entity: switch.si_pool_heat_pump
+                tap_action:
+                  action: toggle
+              - type: custom:mushroom-template-card
+                primary: Light
+                secondary: "{{ 'On' if is_state('switch.si_pool_light','on') else 'Off' }}"
+                icon: mdi:lightbulb
+                icon_color: "{{ 'amber' if is_state('switch.si_pool_light','on') else 'grey' }}"
+                entity: switch.si_pool_light
+                tap_action:
+                  action: toggle
+              - type: custom:mushroom-template-card
+                primary: Spare
+                secondary: "{{ 'On' if is_state('switch.si_pool_spare_relay','on') else 'Off' }}"
+                icon: mdi:electric-switch
+                icon_color: "{{ 'blue' if is_state('switch.si_pool_spare_relay','on') else 'grey' }}"
+                entity: switch.si_pool_spare_relay
+                tap_action:
+                  action: toggle
+
+          - type: gauge
+            entity: sensor.si_pool_pool_temperature
+            name: Water temperature
+            min: 5
+            max: 40
+            needle: true
+            severity:
+              green: 26
+              yellow: 18
+              red: 5
+
+      # ---------------------------------------------------------------- WHY --
+      - type: grid
+        cards:
+          - type: heading
+            heading: Why it is doing that
+            heading_style: title
+            icon: mdi:comment-question
+
+          - type: markdown
+            content: >
+              These lines are written by the controller itself. If the pump is off
+              when you expected it on, the reason is here — not buried in a Home
+              Assistant automation trace.
+
+          - type: custom:mushroom-template-card
+            primary: Pump
+            secondary: "{{ states('sensor.si_pool_ecm_pump_reason') }}"
+            icon: mdi:information-outline
+            icon_color: "{{ 'teal' if is_state('switch.si_pool_pump','on') else 'grey' }}"
+            multiline_secondary: true
+            entity: sensor.si_pool_ecm_pump_reason
+
+          - type: custom:mushroom-template-card
+            primary: Heat pump
+            secondary: "{{ states('sensor.si_pool_ecm_heater_reason') }}"
+            icon: mdi:information-outline
+            icon_color: "{{ 'deep-orange' if is_state('switch.si_pool_heat_pump','on') else 'grey' }}"
+            multiline_secondary: true
+            entity: sensor.si_pool_ecm_heater_reason
+
+          - type: custom:mushroom-template-card
+            primary: Filter
+            secondary: "{{ states('sensor.si_pool_filter_status') }}"
+            icon: mdi:air-filter
+            icon_color: >-
+              {{ 'orange' if is_state('binary_sensor.si_pool_filter_needs_attention','on') else 'green' }}
+            multiline_secondary: true
+            entity: sensor.si_pool_filter_status
+
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: binary_sensor.si_pool_dry_run_tripped
+                state: "on"
+            card:
+              type: custom:mushroom-template-card
+              primary: Dry run tripped
+              secondary: Pump locked out — tap to reset
+              icon: mdi:restart-alert
+              icon_color: red
+              entity: button.si_pool_dry_run_reset
+              tap_action:
+                action: toggle
+
+      # ------------------------------------------------------------- CHARTS --
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: History
+            heading_style: title
+            icon: mdi:chart-line
+
+          - type: custom:apexcharts-card
+            header:
+              show: true
+              title: Water temperature
+              show_states: true
+            graph_span: 3d
+            apex_config:
+              chart:
+                height: 220
+            series:
+              - entity: sensor.si_pool_pool_temperature
+                name: Pool
+                type: area
+                curve: smooth
+                opacity: 0.3
+                color: "#00acc1"
+
+          - type: custom:apexcharts-card
+            header:
+              show: true
+              title: Pump power vs surplus
+              show_states: true
+            graph_span: 24h
+            apex_config:
+              chart:
+                height: 260
+            series:
+              - entity: sensor.si_pool_pool_meter_power
+                name: Pump power
+                type: area
+                curve: stepline
+                opacity: 0.3
+                color: "#26a69a"
+              - entity: sensor.si_pool_ecm_value
+                name: Surplus
+                type: line
+                curve: smooth
+                color: "#4caf50"
+
+          - type: entities
+            title: Pump electrics
+            entities:
+              - entity: sensor.si_pool_pool_meter_power
+                name: Power
+              - entity: sensor.si_pool_pool_meter_current
+                name: Current
+              - entity: sensor.si_pool_pool_meter_voltage
+                name: Voltage
+
+  # ===========================================================================
+  - title: Setup
+    path: pool-setup
+    icon: mdi:cog
+    type: sections
+    max_columns: 3
+    sections:
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: What is allowed to run
+            heading_style: title
+            icon: mdi:toggle-switch
+
+          - type: entities
+            entities:
+              - entity: switch.si_pool_pump_timer_enable
+                name: Timer
+              - entity: switch.si_pool_heat_pump_enable
+                name: Heat pump allowed
+              - entity: switch.si_pool_ecm_enable
+                name: Surplus control (ECM)
+              - entity: switch.si_pool_dry_run_protection_enable
+                name: Dry run protection
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Timer
+            heading_style: title
+            icon: mdi:clock-outline
+
+          - type: entities
+            title: Window 1
+            entities:
+              - entity: number.si_pool_pump_start_hour
+                name: Start hour
+              - entity: number.si_pool_pump_stop_hour
+                name: Stop hour
+          - type: entities
+            title: Window 2
+            entities:
+              - entity: number.si_pool_pump_2_start_hour
+                name: Start hour
+              - entity: number.si_pool_pump_2_stop_hour
+                name: Stop hour
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Surplus thresholds
+            heading_style: title
+            icon: mdi:leaf
+
+          - type: markdown
+            content: >
+              Give the load you care about most the **lowest** threshold — loads
+              stage on in ascending threshold order as surplus climbs.
+
+          - type: custom:mushroom-number-card
+            entity: number.si_pool_pool_pump_ecm_threshold
+            name: Pump threshold
+            display_mode: slider
+          - type: custom:mushroom-number-card
+            entity: number.si_pool_pool_heater_ecm_threshold
+            name: Heat pump threshold
+            display_mode: slider
+          - type: entities
+            entities:
+              - entity: number.si_pool_ecm_hysteresis
+                name: Hysteresis
+              - entity: number.si_pool_pump_ecm_min_runtime
+                name: Pump minimum runtime
+              - entity: number.si_pool_heater_ecm_min_runtime
+                name: Heat pump minimum runtime
+              - entity: number.si_pool_ecm_stale_timeout
+                name: Surplus stale timeout
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Protection & targets
+            heading_style: title
+            icon: mdi:shield-check
+
+          - type: entities
+            entities:
+              - entity: number.si_pool_pool_target_temperature
+                name: Target temperature
+              - entity: number.si_pool_filter_clean_threshold
+                name: Filter clean threshold
+              - entity: number.si_pool_dry_run_grace_seconds
+                name: Dry run grace period
+              - type: divider
+              - entity: sensor.si_pool_serial_number
+                name: Serial number
+              - entity: button.si_pool_dry_run_reset
+                name: Reset dry run trip

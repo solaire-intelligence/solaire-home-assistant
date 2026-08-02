@@ -1,0 +1,138 @@
+# Solaire Intelligence · Home Assistant dashboards
+
+Drop-in Lovelace dashboards for [Solaire Intelligence](https://solaire-intelligence.co.za)
+hardware — inverter gateway, water, pool and gate.
+
+No add-on. No integration to install. No cloud account. SI devices run ESPHome
+with the native API open, so Home Assistant discovers them on the network and
+adds them with a single click. These dashboards are just the front end for what
+is already there.
+
+---
+
+## The thing that makes these different
+
+**The automations are not in Home Assistant. They are in the device.**
+
+On most setups, the controller is a dumb relay and the intelligence lives in your
+HA automations. Reboot HA, break an automation, lose the network — the geyser
+stops behaving.
+
+SI hardware is the other way round. The timer, the surplus staging, the dry-run
+protection, the tank fill priority ladder, the two-gate open sequence — all of it
+compiles into the ESP32 and runs there. Home Assistant is a **window and a remote
+control**, not a dependency.
+
+Which means:
+
+- Pull the ethernet cable out of your HA box and the pool pump still runs its
+  schedule, the tank still fills, the gate sequence still completes.
+- Every setting you change from these dashboards is written to the device and
+  stored in flash. It survives an HA restart, an HA reinstall, and you throwing
+  HA away entirely.
+- The device tells you *why* it did something. `sensor.si_pool_ecm_pump_reason`
+  is a plain-English string written by the controller — not something you have to
+  reverse-engineer out of an automation trace.
+
+If you want to build HA automations on top, nothing stops you. The point is that
+you do not have to.
+
+### ECM — Export Control Mode
+
+The SI Gateway reads your inverter over RS485 and computes a **surplus figure**
+on-device, then broadcasts it to every other SI device on the network. Your pool
+pump, geyser and relay channels each have their own surplus threshold and stage
+themselves on and off in priority order as the sun climbs.
+
+Give the load you care about most the lowest threshold. That is the whole
+configuration. There is no automation to write, and the staging keeps working
+when Home Assistant is down.
+
+---
+
+## What is in here
+
+| Product | Core (no HACS) | Pro (Mushroom + ApexCharts) |
+|---|---|---|
+| SI Gateway — single-phase inverter | [`core/si-gateway-1phase.yaml`](dashboards/core/si-gateway-1phase.yaml) | [`pro/si-gateway-1phase.yaml`](dashboards/pro/si-gateway-1phase.yaml) |
+| SI Gateway — three-phase inverter | [`core/si-gateway-3phase.yaml`](dashboards/core/si-gateway-3phase.yaml) | [`pro/si-gateway-3phase.yaml`](dashboards/pro/si-gateway-3phase.yaml) |
+| SI Water — tank & borehole | [`core/si-water.yaml`](dashboards/core/si-water.yaml) | [`pro/si-water.yaml`](dashboards/pro/si-water.yaml) |
+| SI Pool — pump, heater, light | [`core/si-pool.yaml`](dashboards/core/si-pool.yaml) | [`pro/si-pool.yaml`](dashboards/pro/si-pool.yaml) |
+| SI Gate — two-gate access | [`core/si-gate.yaml`](dashboards/core/si-gate.yaml) | [`pro/si-gate.yaml`](dashboards/pro/si-gate.yaml) |
+
+**Core** uses nothing but built-in Home Assistant cards. Paste it in and it
+works — no HACS, no downloads, no restart.
+
+**Pro** uses [Mushroom](https://github.com/piitaya/lovelace-mushroom) and
+[ApexCharts](https://github.com/RomRider/apexcharts-card), both one-click
+installs from HACS. Same data, considerably better looking.
+
+Start with Core. Move to Pro when you feel like it.
+
+---
+
+## Install in about two minutes
+
+1. **Adopt the device.** Settings → Devices & Services. Home Assistant will have
+   found your SI device on its own — click **Configure**. No API key, no
+   password.
+
+2. **Rename it.** Click the device → the pencil icon → set the name to exactly
+   `SI Gateway` (or `SI Water`, `SI Pool`, `SI Gate`). When it asks whether to
+   also rename the entity IDs, say **yes**.
+
+   This is what makes the dashboards work unmodified. If you would rather not
+   rename, see [docs/entity-naming.md](docs/entity-naming.md) — there is a
+   one-line script for it.
+
+3. **Create a dashboard.** Settings → Dashboards → Add Dashboard → New dashboard
+   from scratch. Open it, pencil icon, ⋮ → **Raw configuration editor**.
+
+4. **Paste.** Copy the whole contents of the file you want from the table above,
+   paste over everything in the editor, Save.
+
+Done.
+
+Full walkthrough with screenshots: [docs/getting-started.md](docs/getting-started.md)
+
+---
+
+## Also worth doing
+
+- **[Wire up the HA Energy dashboard](docs/energy-dashboard.md)** — the gateway
+  exposes the right kWh totals, so the built-in Energy page works properly
+  including solar, battery and grid import/export.
+- **[Entity reference](docs/entity-reference.md)** — every entity each product
+  publishes, if you want to build your own cards.
+- **[Troubleshooting](docs/troubleshooting.md)** — entities missing, `unknown`
+  values, device not discovered.
+
+---
+
+## Compatibility
+
+- Home Assistant **2024.11 or newer** (the dashboards use the sections layout and
+  the `heading` card).
+- SI Gateway supports Sunsynk and Deye hybrid inverters, single-phase and
+  three-phase. Three-phase uses a different register map — use the matching file.
+- Everything here is LAN-local. Nothing in this repo talks to a cloud service.
+
+---
+
+## Contributing
+
+Found an entity we missed, or built a better card? Pull requests welcome. If you
+are running an inverter model we have not tested, an issue with the model number
+and what does or does not populate is genuinely useful.
+
+## About
+
+Solaire Intelligence builds installer-friendly smart energy and automation
+hardware in South Africa: local logic, cloud-optional operation, Home Assistant
+compatibility by default.
+
+- Web: [solaire-intelligence.co.za](https://solaire-intelligence.co.za)
+
+## Licence
+
+MIT — see [LICENSE](LICENSE). Use these, fork these, ship these.
