@@ -1,11 +1,13 @@
 # Getting started
 
+Two steps. Adopt the device, paste the dashboard.
+
 ## 1. Let Home Assistant find the device
 
 SI devices run ESPHome with the native API **open** — no encryption key, no
-password. That is a deliberate product decision: it means Home Assistant
-discovers them over mDNS and adds them with one click, the same way an official
-integration would.
+password. That is a deliberate product decision: Home Assistant discovers them
+over mDNS and adds them with one click, the same way an official integration
+would.
 
 Go to **Settings → Devices & Services**. You should see a discovered card:
 
@@ -17,37 +19,16 @@ si-gateway-xxxxxx
 
 Click **Configure**, then **Submit**. That is the whole integration step.
 
+Your entities now exist as `sensor.si_gateway_…`, `sensor.si_water_…`,
+`sensor.si_pool_…` or `sensor.si_gate_…`, which is exactly what the dashboards
+in this repo expect. Nothing to rename, nothing to edit.
+
 If nothing appears, see [troubleshooting.md](troubleshooting.md#device-not-discovered).
 
-## 2. Rename the device
+## 2. Paste the dashboard
 
-This step is what makes the dashboards in this repo work with no edits.
-
-1. **Settings → Devices & Services → ESPHome → your device**
-2. Click the **pencil** icon top right
-3. Set the name to exactly one of:
-
-   | Product | Name to use | Entities become |
-   |---|---|---|
-   | SI Gateway | `SI Gateway` | `sensor.si_gateway_…` |
-   | SI Water | `SI Water` | `sensor.si_water_…` |
-   | SI Pool | `SI Pool` | `sensor.si_pool_…` |
-   | SI Gate | `SI Gate` | `sensor.si_gate_…` |
-
-4. When Home Assistant asks **"Do you also want to rename the entity IDs?"**,
-   click **Rename**.
-
-> **More than one of the same product?** Name them `SI Pool` and `SI Pool 2`, then
-> retarget the second dashboard — see [entity-naming.md](entity-naming.md).
-
-## 3. Create a dashboard
-
-**Settings → Dashboards → + Add Dashboard → New dashboard from scratch.**
-
-Give it a title (`Solar`, `Water`, whatever) and an icon. Click **Create**, then
-**Open**.
-
-## 4. Paste the YAML
+**Settings → Dashboards → + Add Dashboard → New dashboard from scratch.** Give
+it a title and icon, click **Create**, then **Open**.
 
 1. Click the **pencil** icon (top right) to enter edit mode
 2. Click the **⋮** menu (top right) → **Raw configuration editor**
@@ -58,21 +39,25 @@ Give it a title (`Solar`, `Water`, whatever) and an icon. Click **Create**, then
 
 The dashboard renders immediately.
 
-## 5. If you chose Pro
+Use the **`core/`** file if you want it to work right now with nothing else
+installed. Use the **`pro/`** file if you have — or don't mind installing —
+Mushroom and ApexCharts.
 
-The Pro dashboards need two frontend cards. Both are one-click installs:
+## 3. If you chose Pro
+
+Two frontend cards, both one-click installs:
 
 1. **HACS → Frontend → Explore & download repositories**
 2. Search for **Mushroom**, download it
 3. Search for **apexcharts-card**, download it
-4. Reload your browser with a hard refresh (Ctrl-Shift-R / Cmd-Shift-R)
+4. Hard-refresh the browser (Ctrl-Shift-R / Cmd-Shift-R)
 
-If a card shows *"Custom element doesn't exist"*, it means one of these is not
-installed yet, or the browser is still holding the old cached frontend.
+If a card shows *"Custom element doesn't exist"*, one of those two is missing or
+the browser is still serving the old cached frontend.
 
-## 6. First things to set
+## 4. First things to set
 
-Once the dashboard is up, a few values are worth setting on day one.
+A few values are worth setting on day one.
 
 ### SI Gateway
 
@@ -87,17 +72,17 @@ On the **Solar** view:
 On the **Setup** view:
 
 - **Total volume (L)** and **Tank height (cm)** — measure the tank, do not guess.
-  Every level percentage on the dashboard derives from these two numbers.
-- Then work down the **Set points** section. The device applies them in the order
+  Every level percentage derives from these two numbers.
+- Then work down **Set points**. The device applies them in the order
   Critical override → Emergency → Normal fill → Municipal.
 
 ### SI Pool
 
 On the **Setup** view:
 
-- **Timer windows** first — this is the baseline schedule.
+- **Timer windows** first — that is the baseline schedule.
 - Then **Surplus thresholds**. Give the pump a lower threshold than the heat pump
-  so the pump stages on first as surplus climbs.
+  so it stages on first as surplus climbs.
 
 ### SI Gate
 
@@ -106,6 +91,12 @@ On the **Gate** view:
 - **Delay between gates** — how long the ESP waits between triggering the first
   gate and the second in an Enter or Exit sequence. Start around 20 s and adjust
   to your driveway.
+
+## Running more than one of the same product?
+
+Two SI Pools in one Home Assistant will collide — the second becomes
+`sensor.si_pool_2_…`. See [entity-naming.md](entity-naming.md) for how to handle
+that. Most installs never hit it.
 
 ## Where to next
 

@@ -75,23 +75,17 @@ Start with Core. Move to Pro when you feel like it.
 
 1. **Adopt the device.** Settings → Devices & Services. Home Assistant will have
    found your SI device on its own — click **Configure**. No API key, no
-   password.
+   password, no add-on.
 
-2. **Rename it.** Click the device → the pencil icon → set the name to exactly
-   `SI Gateway` (or `SI Water`, `SI Pool`, `SI Gate`). When it asks whether to
-   also rename the entity IDs, say **yes**.
-
-   This is what makes the dashboards work unmodified. If you would rather not
-   rename, see [docs/entity-naming.md](docs/entity-naming.md) — there is a
-   one-line script for it.
-
-3. **Create a dashboard.** Settings → Dashboards → Add Dashboard → New dashboard
+2. **Create a dashboard.** Settings → Dashboards → Add Dashboard → New dashboard
    from scratch. Open it, pencil icon, ⋮ → **Raw configuration editor**.
 
-4. **Paste.** Copy the whole contents of the file you want from the table above,
+3. **Paste.** Copy the whole contents of the file you want from the table above,
    paste over everything in the editor, Save.
 
-Done.
+Done. Nothing to rename, nothing to edit — SI devices report themselves to Home
+Assistant as plainly `SI Gateway`, `SI Water`, `SI Pool` and `SI Gate`, so the
+entity IDs match the files as shipped.
 
 Full walkthrough with screenshots: [docs/getting-started.md](docs/getting-started.md)
 
@@ -104,6 +98,8 @@ Full walkthrough with screenshots: [docs/getting-started.md](docs/getting-starte
   including solar, battery and grid import/export.
 - **[Entity reference](docs/entity-reference.md)** — every entity each product
   publishes, if you want to build your own cards.
+- **[Entity naming](docs/entity-naming.md)** — only needed if you run two of the
+  same product, or adopted a device on pre-August-2026 firmware.
 - **[Troubleshooting](docs/troubleshooting.md)** — entities missing, `unknown`
   values, device not discovered.
 

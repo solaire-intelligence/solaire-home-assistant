@@ -47,9 +47,12 @@ views:
               - type: template
                 entity: binary_sensor.si_gate_bottom_gate_link
                 icon: mdi:access-point-network
-                icon_color: "{{ 'green' if is_state('binary_sensor.si_gate_bottom_gate_link','on') else 'red' }}"
+                icon_color: >-
+                  {% set v = states('binary_sensor.si_gate_bottom_gate_link') %}
+                  {% if v == 'on' %}green{% elif v == 'off' %}red{% else %}grey{% endif %}
                 content: >-
-                  {{ 'Bottom linked' if is_state('binary_sensor.si_gate_bottom_gate_link','on') else 'Bottom OFFLINE' }}
+                  {% set v = states('binary_sensor.si_gate_bottom_gate_link') %}
+                  {% if v == 'on' %}Bottom linked{% elif v == 'off' %}Bottom OFFLINE{% else %}Bottom: no data{% endif %}
               - type: conditional
                 conditions:
                   - entity: binary_sensor.si_gate_both_gates_running

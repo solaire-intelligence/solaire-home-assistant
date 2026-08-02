@@ -31,9 +31,13 @@ views:
                 entity: sensor.si_pool_pool_temperature
                 icon: mdi:pool-thermometer
                 icon_color: >-
-                  {% set t = states('sensor.si_pool_pool_temperature') | float(0) %}
-                  {% if t >= 26 %}red{% elif t >= 20 %}green{% else %}blue{% endif %}
-                content: "{{ states('sensor.si_pool_pool_temperature') | round(1) }} °C"
+                  {% set r = states('sensor.si_pool_pool_temperature') %}
+                  {% if r in ['unknown','unavailable','none'] %}grey
+                  {% else %}{% set t = r | float(0) %}
+                  {% if t >= 26 %}red{% elif t >= 20 %}green{% else %}blue{% endif %}{% endif %}
+                content: >-
+                  {% set r = states('sensor.si_pool_pool_temperature') %}
+                  {{ 'No data' if r in ['unknown','unavailable','none'] else (r | round(1) ~ ' °C') }}
               - type: template
                 entity: binary_sensor.si_pool_ecm_available
                 icon: mdi:leaf

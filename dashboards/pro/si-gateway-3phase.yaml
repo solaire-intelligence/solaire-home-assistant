@@ -32,12 +32,16 @@ views:
               - type: template
                 entity: binary_sensor.si_gateway_inverter_grid_connected_status
                 icon: >-
-                  {{ 'mdi:transmission-tower' if is_state('binary_sensor.si_gateway_inverter_grid_connected_status','on')
-                     else 'mdi:transmission-tower-off' }}
+                  {% set g = states('binary_sensor.si_gateway_inverter_grid_connected_status') %}
+                  {% if g == 'on' %}mdi:transmission-tower
+                  {% elif g == 'off' %}mdi:transmission-tower-off
+                  {% else %}mdi:help-network-outline{% endif %}
                 icon_color: >-
-                  {{ 'green' if is_state('binary_sensor.si_gateway_inverter_grid_connected_status','on') else 'red' }}
+                  {% set g = states('binary_sensor.si_gateway_inverter_grid_connected_status') %}
+                  {% if g == 'on' %}green{% elif g == 'off' %}red{% else %}grey{% endif %}
                 content: >-
-                  {{ 'Grid up' if is_state('binary_sensor.si_gateway_inverter_grid_connected_status','on') else 'GRID DOWN' }}
+                  {% set g = states('binary_sensor.si_gateway_inverter_grid_connected_status') %}
+                  {% if g == 'on' %}Grid up{% elif g == 'off' %}GRID DOWN{% else %}No data{% endif %}
               - type: template
                 entity: sensor.si_gateway_si_surplus_tier
                 icon: mdi:leaf
@@ -57,19 +61,24 @@ views:
           - type: custom:mushroom-template-card
             primary: Battery
             secondary: >-
-              {{ states('sensor.si_gateway_inverter_battery_soc') | int(0) }}% ·
-              {{ states('sensor.si_gateway_inverter_battery_power') | int(0) }} W
+              {% set r = states('sensor.si_gateway_inverter_battery_soc') %}
+              {% if r in ['unknown','unavailable','none'] %}No data
+              {% else %}{{ r | int(0) }}% · {{ states('sensor.si_gateway_inverter_battery_power') | int(0) }} W{% endif %}
             icon: >-
-              {% set s = states('sensor.si_gateway_inverter_battery_soc') | int(0) %}
+              {% set r = states('sensor.si_gateway_inverter_battery_soc') %}
+              {% if r in ['unknown','unavailable','none'] %}mdi:battery-unknown
+              {% else %}{% set s = r | int(0) %}
               {% if s > 90 %}mdi:battery
               {% elif s > 70 %}mdi:battery-80
               {% elif s > 50 %}mdi:battery-60
               {% elif s > 30 %}mdi:battery-40
               {% elif s > 15 %}mdi:battery-20
-              {% else %}mdi:battery-alert{% endif %}
+              {% else %}mdi:battery-alert{% endif %}{% endif %}
             icon_color: >-
-              {% set s = states('sensor.si_gateway_inverter_battery_soc') | int(0) %}
-              {% if s > 60 %}green{% elif s > 30 %}orange{% else %}red{% endif %}
+              {% set r = states('sensor.si_gateway_inverter_battery_soc') %}
+              {% if r in ['unknown','unavailable','none'] %}grey
+              {% else %}{% set s = r | int(0) %}
+              {% if s > 60 %}green{% elif s > 30 %}orange{% else %}red{% endif %}{% endif %}
             entity: sensor.si_gateway_inverter_battery_soc
 
           - type: grid
@@ -78,7 +87,9 @@ views:
             cards:
               - type: custom:mushroom-template-card
                 primary: Solar
-                secondary: "{{ states('sensor.si_gateway_inverter_solar_power') | int(0) }} W"
+                secondary: >-
+                  {% set v = states('sensor.si_gateway_inverter_solar_power') %}
+                  {{ '—' if v in ['unknown','unavailable','none'] else (v | int(0) ~ ' W') }}
                 icon: mdi:solar-power
                 icon_color: >-
                   {% set p = states('sensor.si_gateway_inverter_solar_power') | float(0) %}
@@ -87,7 +98,9 @@ views:
 
               - type: custom:mushroom-template-card
                 primary: Load
-                secondary: "{{ states('sensor.si_gateway_inverter_load_power') | int(0) }} W"
+                secondary: >-
+                  {% set v = states('sensor.si_gateway_inverter_load_power') %}
+                  {{ '—' if v in ['unknown','unavailable','none'] else (v | int(0) ~ ' W') }}
                 icon: mdi:home-lightning-bolt
                 icon_color: blue
                 entity: sensor.si_gateway_inverter_load_power
@@ -95,7 +108,9 @@ views:
               - type: custom:mushroom-template-card
                 primary: >-
                   {{ 'Exporting' if states('sensor.si_gateway_inverter_grid_power') | float(0) < -20 else 'Grid' }}
-                secondary: "{{ states('sensor.si_gateway_inverter_grid_power') | int(0) | abs }} W"
+                secondary: >-
+                  {% set v = states('sensor.si_gateway_inverter_grid_power') %}
+                  {{ '—' if v in ['unknown','unavailable','none'] else (v | int(0) | abs ~ ' W') }}
                 icon: >-
                   {% if states('sensor.si_gateway_inverter_grid_power') | float(0) < -20 %}mdi:transmission-tower-import
                   {% else %}mdi:transmission-tower-export{% endif %}
@@ -106,7 +121,9 @@ views:
 
               - type: custom:mushroom-template-card
                 primary: Non-essential
-                secondary: "{{ states('sensor.si_gateway_inverter_nonessential_power') | int(0) }} W"
+                secondary: >-
+                  {% set v = states('sensor.si_gateway_inverter_nonessential_power') %}
+                  {{ '—' if v in ['unknown','unavailable','none'] else (v | int(0) ~ ' W') }}
                 icon: mdi:water-boiler
                 icon_color: >-
                   {% if states('sensor.si_gateway_inverter_nonessential_power') | float(0) > 500 %}deep-orange
