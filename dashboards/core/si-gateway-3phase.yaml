@@ -151,12 +151,15 @@ views:
 
           - type: markdown
             content: >
-              **Energy Comfort Model (ECM)** — the gateway works out how much
-              energy is genuinely spare and broadcasts it to every other SI
-              device on the network. Your pool pump, geyser and relays bring
-              themselves on and off against that figure in priority order, with
-              no Home Assistant automation in the loop — they keep doing it even
-              if Home Assistant is off.
+              **Energy Comfort Model (ECM)** — one live number, 0 to 20, saying
+              how much energy the property has to spare right now. Every SI
+              device polls the gateway for it over local HTTP and decides for
+              itself, so your pool pump, geyser and relays stage themselves in
+              priority order with no Home Assistant automation in the loop —
+              and they keep doing it with Home Assistant switched off.
+
+              Tiers: 0-3 Critical · 4-7 Cautious · 8-11 Moderate ·
+              12-15 Comfortable · 16-20 Excellent.
 
           - type: tile
             entity: sensor.si_gateway_si_surplus_scale

@@ -39,18 +39,56 @@ you do not have to.
 
 ### ECM — Energy Comfort Model
 
-The SI Gateway reads your inverter over RS485 and works out, on-device, how much
-energy is genuinely spare right now. It broadcasts that figure to every other SI
-device on the network.
+Your pool pump, geyser and underfloor heating know nothing about your solar
+panels, your battery or your grid situation. They run on a timer and draw
+whatever they need.
 
-Your pool pump, geyser and relay channels each hold their own threshold against
-it. As the sun climbs they bring themselves on in priority order; as it drops
-they stand themselves down again. The comfort you want, taken from the energy you
-have — without the loads fighting each other or dragging the house onto the grid.
+The usual fix is a central controller that watches the inverter and sends
+commands — which works until the controller is offline, and then every device is
+dumb again.
 
-Give the load you care about most the lowest threshold. That is the whole
-configuration. There is no automation to write, and the staging keeps working
-when Home Assistant is down.
+ECM is a shared energy language instead. **A single live number, 0 to 20**, that
+says how much energy the property has to spare right now. SI Gateway reads the
+inverter over RS485 and computes it from solar output, battery state of charge,
+grid import/export and load demand. Every SI device reads that one number and
+decides for itself.
+
+| Score | Tier | Meaning |
+|---|---|---|
+| 0–3 | **Critical** | Battery low, heavy grid dependency, little or no solar. Protect the essentials. |
+| 4–7 | **Cautious** | Energy constrained. Some solar, but the system is working hard. Hold off high-draw loads. |
+| 8–11 | **Moderate** | Stable. Solar covering load, battery healthy. Selective loads can run. |
+| 12–15 | **Comfortable** | Surplus available. The ideal window for pool pumps, heating and charging. |
+| 16–20 | **Excellent** | Maximum surplus. Battery full, solar high, grid not needed. Run everything. |
+
+You set a threshold per load — above this score, run; below it, stop. The device
+handles hysteresis, minimum run times and its own safety logic from there. Give
+the load you care about most the lowest threshold and they stage themselves in
+priority order as the sun climbs.
+
+**Devices poll, they don't subscribe.** The gateway exposes the score on a local
+HTTP endpoint and each device asks for it on its own schedule — no broker in the
+path, no message queue to fall behind, nothing to be offline. Most systems route
+this through Home Assistant or a cloud service; ECM routes it through neither.
+MQTT is there for the dashboard and for Home Assistant, but those are visibility
+tools. Device intelligence does not depend on them, which is why the pool pump
+keeps making good decisions with your hub switched off.
+
+**And if the score goes quiet, nothing breaks.** Every device tracks when it last
+got a reading. Past a staleness window you can set, it stops waiting and passes
+through to its own logic — the pool pump falls back to its timer, the heater to
+its thermostat — and says so in its reason line, word for word:
+
+```
+ecm unavailable — pass-through to timer
+```
+
+It fails **open to the schedule you set**, not off. A gateway reboot, a flat
+battery on a bench, an RS485 cable pulled during maintenance — none of them leave
+your pool green.
+
+Full explainer, including a live demo you can try without any hardware:
+**[solaire-intelligence.co.za/ecm.html](https://solaire-intelligence.co.za/ecm.html)**
 
 ---
 

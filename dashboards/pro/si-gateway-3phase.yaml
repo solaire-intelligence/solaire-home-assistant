@@ -227,11 +227,11 @@ views:
 
           - type: markdown
             content: >
-              **Energy Comfort Model** — the gateway works out how much energy
-              is genuinely spare and broadcasts it to every SI device on the
-              network. Your pool pump, geyser and relays bring themselves on
-              against that figure in priority order, with no Home Assistant
-              automation in the loop.
+              **Energy Comfort Model** — one live number, 0 to 20, saying how
+              much energy the property has to spare. Every SI device polls the
+              gateway for it and decides for itself, so your pool pump, geyser
+              and relays stage themselves in priority order with no Home
+              Assistant automation in the loop.
 
           - type: custom:mushroom-template-card
             primary: Surplus scale

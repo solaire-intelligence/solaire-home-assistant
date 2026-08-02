@@ -42,7 +42,7 @@ views:
                 entity: binary_sensor.si_pool_ecm_available
                 icon: mdi:leaf
                 icon_color: "{{ 'green' if is_state('binary_sensor.si_pool_ecm_available','on') else 'grey' }}"
-                content: "Surplus {{ states('sensor.si_pool_ecm_value') }}"
+                content: "ECM {{ states('sensor.si_pool_ecm_value') }}"
               - type: conditional
                 conditions:
                   - entity: binary_sensor.si_pool_dry_run_tripped
@@ -128,6 +128,11 @@ views:
               These lines are written by the controller itself. If the pump is off
               when you expected it on, the reason is here — not buried in a Home
               Assistant automation trace.
+
+              If a reason reads *"ecm unavailable — pass-through to timer"*, the
+              controller has not heard a score from the gateway recently and has
+              fallen back to its own schedule. That is by design: it fails open
+              to your timer, never off.
 
           - type: custom:mushroom-template-card
             primary: Pump
@@ -304,7 +309,7 @@ views:
               - entity: number.si_pool_heater_ecm_min_runtime
                 name: Heat pump minimum runtime
               - entity: number.si_pool_ecm_stale_timeout
-                name: Surplus stale timeout
+                name: Fall back to timer after
 
       - type: grid
         cards:

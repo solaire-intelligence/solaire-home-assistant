@@ -80,6 +80,11 @@ views:
               off when you expected it on, the reason is here — not buried in a
               Home Assistant automation trace.
 
+              If a reason reads *"ecm unavailable — pass-through to timer"*, the
+              controller has not heard a score from the gateway recently and has
+              fallen back to its own schedule. That is by design: it fails open
+              to your timer, never off.
+
           - type: tile
             entity: sensor.si_pool_ecm_pump_reason
             name: Pump
@@ -92,7 +97,7 @@ views:
 
           - type: tile
             entity: binary_sensor.si_pool_ecm_available
-            name: Surplus data available
+            name: Gateway score fresh
             icon: mdi:transit-connection-variant
 
           - type: tile
@@ -244,7 +249,7 @@ views:
               - entity: number.si_pool_heater_ecm_min_runtime
                 name: Heat pump minimum runtime
               - entity: number.si_pool_ecm_stale_timeout
-                name: Surplus stale timeout
+                name: Fall back to timer after
 
       - type: grid
         cards:
