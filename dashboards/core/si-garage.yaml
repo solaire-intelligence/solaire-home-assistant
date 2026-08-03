@@ -2,7 +2,7 @@
 # SI Access — garage door
 # Core cards only. No HACS, no custom cards, no template sensors.
 # =============================================================================
-# Device slug assumed: si_gate
+# Device slug assumed: si_access
 #
 # Same hardware and same firmware as the single-gate dashboard — only the
 # wording changes. One trigger output across the opener's pushbutton terminals,
@@ -96,7 +96,7 @@ views:
 
           - type: tile
             entity: sensor.si_access_temperature
-            name: Controller temperature
+            name: Controller temp
             icon: mdi:thermometer
 
           - type: entities

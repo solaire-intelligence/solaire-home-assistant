@@ -1,17 +1,33 @@
 # Screenshots
 
-Drop dashboard screenshots here and reference them from the main README:
+Referenced from the main [README](../README.md) and from
+[examples/README.md](../examples/README.md).
 
-    ![SI Gateway dashboard](images/si-gateway-pro.png)
+| File | What it shows |
+|---|---|
+| `si-gateway-pro.png` | Solar view — live power, ECM score, today's energy |
+| `si-gateway-inverter-pro.png` | Inverter view — work mode, currents, time-of-use slots |
+| `si-pool-pro.png` | Pool view — relays and the controller's own reasoning |
+| `si-water-pro.png` | Water view — tank, pumps, alarms, usage |
+| `si-water-setup-pro.png` | Water setup — fill strategies and set points |
+| `si-gateway-core.png` | Same gateway on core cards only — no HACS |
+| `si-gateway-core-history.png` | Core view, lower half — today's energy and charts |
+| `two-gate-espnow-pro.png` | The bespoke two-gate rig in `examples/` |
 
-Suggested set:
+## Still wanted
 
-- `si-gateway-pro.png`   — the Solar view, mid-afternoon with surplus running
-- `si-gateway-core.png`  — same view, core cards, for the no-HACS crowd
-- `si-water-pro.png`     — tank around 60%, borehole running
-- `si-pool-pro.png`      — with the "why it is doing that" reasons visible
-- `si-access-pro.png`    — gate state and trigger
-- `si-garage-pro.png`    — garage door closed, ready to operate
+Nothing blocking. Two nice-to-haves whenever the hardware exists:
 
-Take them in both light and dark theme if you can — the HA crowd is split
-roughly down the middle and dark screenshots read better on Facebook.
+- **`si-access-pro.png`** — single gate. Waiting on the office gate install.
+- **`si-garage-pro.png`** — garage door, once one is wired up.
+
+## Taking them
+
+- Browser content area only — no Safari chrome, no bookmarks bar.
+- Turn off the macOS floating thumbnail first (**Screenshot app → Options →
+  uncheck Show Floating Thumbnail**), or it lands in the bottom-right corner of
+  the next shot you take.
+- Move the cursor off the charts, or ApexCharts leaves a tooltip frozen open.
+- Daylight, with surplus actually running. A dashboard full of zeroes sells
+  nothing, and the pool reasons only say something interesting when ECM is
+  enabled and the sun is up.

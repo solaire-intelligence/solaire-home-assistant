@@ -16,7 +16,7 @@ views:
     path: solar
     icon: mdi:solar-power-variant
     type: sections
-    max_columns: 3
+    max_columns: 2
     dense_section_placement: true
     sections:
 
@@ -59,7 +59,7 @@ views:
 
           - type: tile
             entity: sensor.si_gateway_inverter_battery_power
-            name: Battery power
+            name: Battery
             icon: mdi:battery-charging
             color: green
 
@@ -75,12 +75,12 @@ views:
 
           - type: tile
             entity: binary_sensor.si_gateway_inverter_grid_connected_status
-            name: Grid connected
+            name: Grid up
             icon: mdi:transmission-tower-import
 
           - type: tile
             entity: sensor.si_gateway_inverter_overall_state
-            name: Inverter state
+            name: State
             icon: mdi:state-machine
 
       # ------------------------------------------------------------ SURPLUS --
@@ -105,12 +105,12 @@ views:
 
           - type: tile
             entity: sensor.si_gateway_si_surplus_scale
-            name: Surplus scale
+            name: Surplus
             icon: mdi:gauge
 
           - type: tile
             entity: sensor.si_gateway_si_surplus_tier
-            name: Surplus tier
+            name: Tier
             icon: mdi:stairs
 
           - type: tile
@@ -122,7 +122,7 @@ views:
 
           - type: tile
             entity: sensor.si_gateway_si_boost_remaining
-            name: Boost remaining
+            name: Remaining
             icon: mdi:timer-sand
 
           - type: entities
@@ -147,7 +147,7 @@ views:
 
           - type: tile
             entity: sensor.si_gateway_inverter_day_pv_energy
-            name: Solar generated
+            name: Generated
             icon: mdi:solar-power-variant
 
           - type: tile
@@ -167,22 +167,22 @@ views:
 
           - type: tile
             entity: sensor.si_gateway_inverter_day_battery_charge
-            name: Battery charged
+            name: Charged
             icon: mdi:battery-arrow-up
 
           - type: tile
             entity: sensor.si_gateway_inverter_day_battery_discharge
-            name: Battery discharged
+            name: Discharged
             icon: mdi:battery-arrow-down
 
           - type: tile
             entity: sensor.si_gateway_solar_independence_today
-            name: Solar independence
+            name: Independence
             icon: mdi:white-balance-sunny
 
           - type: tile
             entity: sensor.si_gateway_grid_dependency_today
-            name: Grid dependency
+            name: Grid reliance
             icon: mdi:transmission-tower
 
           - type: tile
@@ -413,7 +413,7 @@ views:
           - type: entities
             entities:
               - entity: sensor.si_gateway_inverter_total_pv_energy
-                name: Solar generated
+                name: Generated
               - entity: sensor.si_gateway_inverter_total_load_energy
                 name: Consumed
               - entity: sensor.si_gateway_inverter_total_grid_import
@@ -421,9 +421,9 @@ views:
               - entity: sensor.si_gateway_inverter_total_grid_export
                 name: Grid exported
               - entity: sensor.si_gateway_inverter_total_battery_charge
-                name: Battery charged
+                name: Charged
               - entity: sensor.si_gateway_inverter_total_battery_discharge
-                name: Battery discharged
+                name: Discharged
               - type: divider
               - entity: sensor.si_gateway_solar_savings_lifetime
                 name: Saved to date

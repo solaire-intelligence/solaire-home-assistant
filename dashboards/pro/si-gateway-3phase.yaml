@@ -240,25 +240,33 @@ views:
             cards:
               - type: custom:mushroom-template-card
                 primary: Generated
-                secondary: "{{ states('sensor.si_gateway_inverter_day_pv_energy') }} kWh"
+                secondary: >-
+                  {% set v = states('sensor.si_gateway_inverter_day_pv_energy') %}
+                  {{ '—' if v in ['unknown','unavailable','none'] else (v | float(0) | round(1) ~ ' kWh') }}
                 icon: mdi:solar-power-variant
                 icon_color: amber
                 entity: sensor.si_gateway_inverter_day_pv_energy
               - type: custom:mushroom-template-card
                 primary: Consumed
-                secondary: "{{ states('sensor.si_gateway_inverter_day_load_energy') }} kWh"
+                secondary: >-
+                  {% set v = states('sensor.si_gateway_inverter_day_load_energy') %}
+                  {{ '—' if v in ['unknown','unavailable','none'] else (v | float(0) | round(1) ~ ' kWh') }}
                 icon: mdi:home-lightning-bolt-outline
                 icon_color: blue
                 entity: sensor.si_gateway_inverter_day_load_energy
               - type: custom:mushroom-template-card
                 primary: Imported
-                secondary: "{{ states('sensor.si_gateway_inverter_day_grid_import') }} kWh"
+                secondary: >-
+                  {% set v = states('sensor.si_gateway_inverter_day_grid_import') %}
+                  {{ '—' if v in ['unknown','unavailable','none'] else (v | float(0) | round(1) ~ ' kWh') }}
                 icon: mdi:transmission-tower-export
                 icon_color: red
                 entity: sensor.si_gateway_inverter_day_grid_import
               - type: custom:mushroom-template-card
                 primary: Exported
-                secondary: "{{ states('sensor.si_gateway_inverter_day_grid_export') }} kWh"
+                secondary: >-
+                  {% set v = states('sensor.si_gateway_inverter_day_grid_export') %}
+                  {{ '—' if v in ['unknown','unavailable','none'] else (v | float(0) | round(1) ~ ' kWh') }}
                 icon: mdi:transmission-tower-import
                 icon_color: green
                 entity: sensor.si_gateway_inverter_day_grid_export

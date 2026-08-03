@@ -8,6 +8,8 @@ with the native API open, so Home Assistant discovers them on the network and
 adds them with a single click. These dashboards are just the front end for what
 is already there.
 
+![SI Gateway dashboard](images/si-gateway-pro.png)
+
 ---
 
 ## The thing that makes these different
@@ -106,6 +108,12 @@ Full explainer, including a live demo you can try without any hardware:
 **Core** uses nothing but built-in Home Assistant cards. Paste it in and it
 works — no HACS, no downloads, no restart.
 
+![SI Gateway, core cards only](images/si-gateway-core.png)
+
+Same gateway, same data, nothing installed:
+
+![SI Gateway core — history](images/si-gateway-core-history.png)
+
 **Pro** uses [Mushroom](https://github.com/piitaya/lovelace-mushroom) and
 [ApexCharts](https://github.com/RomRider/apexcharts-card), both one-click
 installs from HACS. Same data, considerably better looking.
@@ -119,6 +127,27 @@ icons. Pick whichever reads right for the installation.
 
 There is also an [`examples/`](examples) folder for bespoke setups that are not
 shipping products — currently a two-gate property linked over ESP-NOW.
+
+### What they look like
+
+**SI Gateway — inverter control.** Work mode, energy pattern, charge currents and
+all six time-of-use slots, written straight to the inverter over Modbus.
+
+![SI Gateway inverter view](images/si-gateway-inverter-pro.png)
+
+**SI Pool.** The pump, the heat pump, the light — and the controller's own
+plain-English reasoning for every decision it made.
+
+![SI Pool dashboard](images/si-pool-pro.png)
+
+**SI Water.** Tank level, borehole and municipal fill, draw events and daily
+in/out.
+
+![SI Water dashboard](images/si-water-pro.png)
+
+Every set point lives on the device and is stored in flash:
+
+![SI Water setup view](images/si-water-setup-pro.png)
 
 ---
 

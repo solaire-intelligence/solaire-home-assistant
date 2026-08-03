@@ -14,5 +14,7 @@ sequences (one button, both gates, with a settable delay between them — the wh
 sequence runs on the ESP32), plus link quality, battery and reset diagnostics
 telemetered back from the bottom unit.
 
+![Two-gate dashboard](../images/two-gate-espnow-pro.png)
+
 Built for one specific installation. The ESP-NOW bottom-gate link is not part of
 any SI product.

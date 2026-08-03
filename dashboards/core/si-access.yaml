@@ -2,7 +2,7 @@
 # SI Access — single gate opener
 # Core cards only. No HACS, no custom cards, no template sensors.
 # =============================================================================
-# Device slug assumed: si_gate
+# Device slug assumed: si_access
 #
 # This matches the shipping SI Access build: one trigger output wired across the
 # motor controller's pushbutton terminals, one opto input for gate state, and a
@@ -88,7 +88,7 @@ views:
 
           - type: tile
             entity: sensor.si_access_temperature
-            name: Controller temperature
+            name: Controller temp
             icon: mdi:thermometer
 
           - type: entities
