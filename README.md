@@ -100,8 +100,8 @@ Full explainer, including a live demo you can try without any hardware:
 | SI Gateway — three-phase inverter | [`core/si-gateway-3phase.yaml`](dashboards/core/si-gateway-3phase.yaml) | [`pro/si-gateway-3phase.yaml`](dashboards/pro/si-gateway-3phase.yaml) |
 | SI Water — tank & borehole | [`core/si-water.yaml`](dashboards/core/si-water.yaml) | [`pro/si-water.yaml`](dashboards/pro/si-water.yaml) |
 | SI Pool — pump, heater, light | [`core/si-pool.yaml`](dashboards/core/si-pool.yaml) | [`pro/si-pool.yaml`](dashboards/pro/si-pool.yaml) |
-| SI Gate — single gate | [`core/si-gate.yaml`](dashboards/core/si-gate.yaml) | [`pro/si-gate.yaml`](dashboards/pro/si-gate.yaml) |
-| SI Gate — garage door | [`core/si-garage.yaml`](dashboards/core/si-garage.yaml) | [`pro/si-garage.yaml`](dashboards/pro/si-garage.yaml) |
+| SI Access — single gate | [`core/si-access.yaml`](dashboards/core/si-access.yaml) | [`pro/si-access.yaml`](dashboards/pro/si-access.yaml) |
+| SI Access — garage door | [`core/si-garage.yaml`](dashboards/core/si-garage.yaml) | [`pro/si-garage.yaml`](dashboards/pro/si-garage.yaml) |
 
 **Core** uses nothing but built-in Home Assistant cards. Paste it in and it
 works — no HACS, no downloads, no restart.
@@ -112,7 +112,7 @@ installs from HACS. Same data, considerably better looking.
 
 Start with Core. Move to Pro when you feel like it.
 
-SI Gate is one board doing one job — pulse the opener's own pushbutton input and
+SI Access is one board doing one job — pulse the opener's own pushbutton input and
 read a status contact back. Whether that is a driveway gate or a garage door is
 a matter of what it is wired to, so the two files differ only in wording and
 icons. Pick whichever reads right for the installation.
@@ -135,7 +135,7 @@ shipping products — currently a two-gate property linked over ESP-NOW.
    paste over everything in the editor, Save.
 
 Done. Nothing to rename, nothing to edit — SI devices report themselves to Home
-Assistant as plainly `SI Gateway`, `SI Water`, `SI Pool` and `SI Gate`, so the
+Assistant as plainly `SI Gateway`, `SI Water`, `SI Pool` and `SI Access`, so the
 entity IDs match the files as shipped.
 
 Full walkthrough with screenshots: [docs/getting-started.md](docs/getting-started.md)

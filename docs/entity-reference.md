@@ -7,7 +7,7 @@ device, it is either a register your inverter model does not implement or a
 firmware version difference. See [troubleshooting.md](troubleshooting.md).
 
 Entity IDs assume the device slug the firmware reports by default
-(`SI Gateway`, `SI Water`, `SI Pool`, `SI Gate`). See
+(`SI Gateway`, `SI Water`, `SI Pool`, `SI Access`). See
 [entity-naming.md](entity-naming.md) if yours differ.
 
 Entities marked *config* or *diagnostic* are hidden from Home Assistant's
@@ -550,7 +550,7 @@ other.
 
 ---
 
-## SI Gate (single gate / garage)
+## SI Access (single gate / garage)
 
 7 entities.
 
@@ -559,28 +559,28 @@ other.
 
 | Entity ID | Name | Unit | Category |
 |---|---|---|---|
-| `sensor.si_gate_temperature` | Temperature |  |  |
-| `sensor.si_gate_si_identity` | SI Identity |  | diagnostic |
-| `sensor.si_gate_si_serial` | SI Serial |  | diagnostic |
+| `sensor.si_access_temperature` | Temperature |  |  |
+| `sensor.si_access_si_identity` | SI Identity |  | diagnostic |
+| `sensor.si_access_si_serial` | SI Serial |  | diagnostic |
 
 
 ### Binary sensors
 
 | Entity ID | Name | Unit | Category |
 |---|---|---|---|
-| `binary_sensor.si_gate_gate_input` | Gate Input |  |  |
+| `binary_sensor.si_access_gate_input` | Gate Input |  |  |
 
 
 ### Buttons
 
 | Entity ID | Name | Unit | Category |
 |---|---|---|---|
-| `button.si_gate_gate_trigger` | Gate Trigger |  |  |
-| `button.si_gate_setup_claim_device` | Setup: Claim Device |  | config |
+| `button.si_access_gate_trigger` | Gate Trigger |  |  |
+| `button.si_access_setup_claim_device` | Setup: Claim Device |  | config |
 
 
 ### Text inputs
 
 | Entity ID | Name | Unit | Category |
 |---|---|---|---|
-| `text.si_gate_setup_client_id` | Setup: Client ID |  | config |
+| `text.si_access_setup_client_id` | Setup: Client ID |  | config |

@@ -29,6 +29,7 @@ views:
     icon: mdi:gate
     type: sections
     max_columns: 2
+    dense_section_placement: true
     sections:
 
       - type: grid
@@ -101,7 +102,6 @@ views:
                 name: Identity
 
       - type: grid
-        column_span: 2
         cards:
           - type: heading
             heading: Activity
@@ -115,6 +115,8 @@ views:
               - entity: binary_sensor.si_gate_gate_input
                 name: Gate input
 
+      - type: grid
+        cards:
           - type: history-graph
             hours_to_show: 48
             title: Controller temperature

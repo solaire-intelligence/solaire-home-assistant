@@ -17,6 +17,7 @@ views:
     icon: mdi:pool
     type: sections
     max_columns: 3
+    dense_section_placement: true
     sections:
 
       # ------------------------------------------------------------ CONTROL --
@@ -150,7 +151,6 @@ views:
 
       # ------------------------------------------------------------- CHARTS --
       - type: grid
-        column_span: 2
         cards:
           - type: heading
             heading: History
@@ -164,6 +164,8 @@ views:
               - entity: sensor.si_pool_pool_temperature
                 name: Pool
 
+      - type: grid
+        cards:
           - type: history-graph
             hours_to_show: 24
             title: Pump power & runtime
@@ -180,7 +182,8 @@ views:
     path: pool-setup
     icon: mdi:cog
     type: sections
-    max_columns: 3
+    max_columns: 2
+    dense_section_placement: true
     sections:
 
       - type: grid

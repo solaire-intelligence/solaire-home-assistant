@@ -18,6 +18,7 @@ views:
     icon: mdi:water
     type: sections
     max_columns: 3
+    dense_section_placement: true
     sections:
 
       # --------------------------------------------------------------- TANK --
@@ -220,7 +221,6 @@ views:
 
       # ------------------------------------------------------------- CHARTS --
       - type: grid
-        column_span: 2
         cards:
           - type: heading
             heading: History
@@ -234,6 +234,8 @@ views:
               - entity: sensor.si_water_tank_level
                 name: Level
 
+      - type: grid
+        cards:
           - type: history-graph
             hours_to_show: 24
             title: Pump activity
@@ -251,6 +253,7 @@ views:
     icon: mdi:cog
     type: sections
     max_columns: 3
+    dense_section_placement: true
     sections:
 
       - type: grid

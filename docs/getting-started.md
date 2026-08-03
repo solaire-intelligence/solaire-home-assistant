@@ -20,7 +20,7 @@ si-gateway-xxxxxx
 Click **Configure**, then **Submit**. That is the whole integration step.
 
 Your entities now exist as `sensor.si_gateway_…`, `sensor.si_water_…`,
-`sensor.si_pool_…` or `sensor.si_gate_…`, which is exactly what the dashboards
+`sensor.si_pool_…` or `sensor.si_access_…`, which is exactly what the dashboards
 in this repo expect. Nothing to rename, nothing to edit.
 
 If nothing appears, see [troubleshooting.md](troubleshooting.md#device-not-discovered).
@@ -84,7 +84,7 @@ On the **Setup** view:
 - Then **Surplus thresholds**. Give the pump a lower threshold than the heat pump
   so it stages on first as surplus climbs.
 
-### SI Gate
+### SI Access
 
 On the **Gate** view:
 

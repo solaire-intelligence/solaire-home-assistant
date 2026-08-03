@@ -16,6 +16,7 @@ views:
     icon: mdi:solar-power-variant
     type: sections
     max_columns: 3
+    dense_section_placement: true
     sections:
 
       # ---------------------------------------------------------------- NOW --
@@ -239,7 +240,6 @@ views:
 
       # ------------------------------------------------------------- CHARTS --
       - type: grid
-        column_span: 2
         cards:
           - type: heading
             heading: History
@@ -259,6 +259,8 @@ views:
               - entity: sensor.si_gateway_inverter_battery_power
                 name: Battery
 
+      - type: grid
+        cards:
           - type: history-graph
             hours_to_show: 48
             title: Battery state of charge
@@ -271,7 +273,8 @@ views:
     path: inverter
     icon: mdi:cog
     type: sections
-    max_columns: 3
+    max_columns: 2
+    dense_section_placement: true
     sections:
 
       - type: grid

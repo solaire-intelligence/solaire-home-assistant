@@ -1,6 +1,6 @@
 # Making the garage a real Home Assistant door
 
-Out of the box, SI Gate gives Home Assistant a **button** (trigger) and a
+Out of the box, SI Access gives Home Assistant a **button** (trigger) and a
 **binary sensor** (door state). That works, and the garage dashboard in this
 repo is built on it.
 
@@ -78,7 +78,7 @@ In `dashboards/*/si-garage.yaml`, replace the two conditional state cards with:
 
 ```yaml
           - type: tile
-            entity: cover.si_gate_garage_door
+            entity: cover.si_access_garage_door
             name: Garage
             features:
               - type: cover-open-close

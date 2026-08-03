@@ -14,6 +14,7 @@ views:
     icon: mdi:water
     type: sections
     max_columns: 3
+    dense_section_placement: true
     sections:
 
       # --------------------------------------------------------------- TANK --
@@ -86,27 +87,6 @@ views:
               yellow: 25
               red: 0
 
-          - type: custom:apexcharts-card
-            header:
-              show: true
-              title: Tank level
-              show_states: true
-            graph_span: 3d
-            apex_config:
-              chart:
-                height: 220
-              yaxis:
-                min: 0
-                max: 100
-            series:
-              - entity: sensor.si_water_tank_level
-                name: Level
-                type: area
-                curve: smooth
-                opacity: 0.3
-                color: "#1e88e5"
-
-      # --------------------------------------------------------------- PUMP --
       - type: grid
         cards:
           - type: heading
@@ -241,33 +221,6 @@ views:
                 icon_color: green
                 entity: sensor.si_water_water_inflow_today_esp
 
-          - type: custom:apexcharts-card
-            header:
-              show: true
-              title: Daily in / out
-            graph_span: 14d
-            span:
-              end: day
-            apex_config:
-              chart:
-                height: 240
-                type: bar
-            series:
-              - entity: sensor.si_water_water_inflow_today_esp
-                name: Filled
-                type: column
-                group_by:
-                  func: max
-                  duration: 1d
-                color: "#43a047"
-              - entity: sensor.si_water_water_outflow_today_esp
-                name: Used
-                type: column
-                group_by:
-                  func: max
-                  duration: 1d
-                color: "#fb8c00"
-
           - type: entities
             title: Recent draw events
             entities:
@@ -291,12 +244,66 @@ views:
               - entity: sensor.si_water_water_inflow_total_esp
                 name: Filled lifetime
 
+      - type: grid
+        cards:
+          - type: custom:apexcharts-card
+            header:
+              show: true
+              title: Tank level
+              show_states: true
+            graph_span: 3d
+            apex_config:
+              chart:
+                height: 300
+              yaxis:
+                min: 0
+                max: 100
+            series:
+              - entity: sensor.si_water_tank_level
+                name: Level
+                type: area
+                curve: smooth
+                opacity: 0.3
+                color: "#1e88e5"
+
+      # --------------------------------------------------------------- PUMP --
+
+      - type: grid
+        cards:
+          - type: custom:apexcharts-card
+            header:
+              show: true
+              title: Daily in / out
+            graph_span: 14d
+            span:
+              end: day
+            apex_config:
+              chart:
+                height: 300
+                type: bar
+            series:
+              - entity: sensor.si_water_water_inflow_today_esp
+                name: Filled
+                type: column
+                group_by:
+                  func: max
+                  duration: 1d
+                color: "#43a047"
+              - entity: sensor.si_water_water_outflow_today_esp
+                name: Used
+                type: column
+                group_by:
+                  func: max
+                  duration: 1d
+                color: "#fb8c00"
+
   # ===========================================================================
   - title: Setup
     path: water-setup
     icon: mdi:cog
     type: sections
-    max_columns: 3
+    max_columns: 2
+    dense_section_placement: true
     sections:
 
       - type: grid

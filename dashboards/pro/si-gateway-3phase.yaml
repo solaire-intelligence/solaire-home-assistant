@@ -15,7 +15,8 @@ views:
     path: solar
     icon: mdi:solar-power-variant
     type: sections
-    max_columns: 3
+    max_columns: 2
+    dense_section_placement: true
     sections:
 
       # ---------------------------------------------------------------- NOW --
@@ -173,26 +174,6 @@ views:
                   {% if v < 200 or v > 250 %}red{% else %}blue{% endif %}
                 entity: sensor.si_gateway_inverter_load_power_l3
 
-          - type: custom:apexcharts-card
-            header:
-              show: true
-              title: Phase balance
-              show_states: true
-            graph_span: 12h
-            apex_config:
-              chart:
-                height: 220
-            series:
-              - entity: sensor.si_gateway_inverter_load_power_l1
-                name: L1
-                curve: smooth
-              - entity: sensor.si_gateway_inverter_load_power_l2
-                name: L2
-                curve: smooth
-              - entity: sensor.si_gateway_inverter_load_power_l3
-                name: L3
-                curve: smooth
-
           - type: entities
             title: Grid per phase
             entities:
@@ -218,6 +199,7 @@ views:
                 name: Total
 
       # ------------------------------------------------------------ SURPLUS --
+
       - type: grid
         cards:
           - type: heading
@@ -245,24 +227,6 @@ views:
               {% elif 'low' in t %}orange{% else %}grey{% endif %}
             entity: sensor.si_gateway_si_surplus_scale
 
-          - type: custom:apexcharts-card
-            header:
-              show: true
-              title: Surplus over the day
-              show_states: true
-            graph_span: 24h
-            apex_config:
-              chart:
-                height: 180
-            series:
-              - entity: sensor.si_gateway_si_surplus_scale
-                name: Surplus
-                type: area
-                curve: smooth
-                opacity: 0.3
-                color: "#4caf50"
-
-      # -------------------------------------------------------------- TODAY --
       - type: grid
         cards:
           - type: heading
@@ -312,7 +276,6 @@ views:
 
       # ------------------------------------------------------------- CHARTS --
       - type: grid
-        column_span: 2
         cards:
           - type: heading
             heading: History
@@ -352,6 +315,51 @@ views:
                 curve: smooth
                 color: "#43a047"
 
+      - type: grid
+        cards:
+          - type: custom:apexcharts-card
+            header:
+              show: true
+              title: Phase balance
+              show_states: true
+            graph_span: 12h
+            apex_config:
+              chart:
+                height: 300
+            series:
+              - entity: sensor.si_gateway_inverter_load_power_l1
+                name: L1
+                curve: smooth
+              - entity: sensor.si_gateway_inverter_load_power_l2
+                name: L2
+                curve: smooth
+              - entity: sensor.si_gateway_inverter_load_power_l3
+                name: L3
+                curve: smooth
+
+      - type: grid
+        cards:
+          - type: custom:apexcharts-card
+            header:
+              show: true
+              title: Surplus over the day
+              show_states: true
+            graph_span: 24h
+            apex_config:
+              chart:
+                height: 300
+            series:
+              - entity: sensor.si_gateway_si_surplus_scale
+                name: Surplus
+                type: area
+                curve: smooth
+                opacity: 0.3
+                color: "#4caf50"
+
+      # -------------------------------------------------------------- TODAY --
+
+      - type: grid
+        cards:
           - type: custom:apexcharts-card
             header:
               show: true
@@ -359,7 +367,7 @@ views:
             graph_span: 48h
             apex_config:
               chart:
-                height: 200
+                height: 300
               yaxis:
                 min: 0
                 max: 100
@@ -377,6 +385,7 @@ views:
     icon: mdi:cog
     type: sections
     max_columns: 3
+    dense_section_placement: true
     sections:
 
       - type: grid

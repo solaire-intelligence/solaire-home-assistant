@@ -14,6 +14,7 @@ views:
     icon: mdi:pool
     type: sections
     max_columns: 3
+    dense_section_placement: true
     sections:
 
       # ------------------------------------------------------------ CONTROL --
@@ -176,13 +177,24 @@ views:
 
       # ------------------------------------------------------------- CHARTS --
       - type: grid
-        column_span: 2
         cards:
           - type: heading
             heading: History
             heading_style: title
             icon: mdi:chart-line
 
+          - type: entities
+            title: Pump electrics
+            entities:
+              - entity: sensor.si_pool_pool_meter_power
+                name: Power
+              - entity: sensor.si_pool_pool_meter_current
+                name: Current
+              - entity: sensor.si_pool_pool_meter_voltage
+                name: Voltage
+
+      - type: grid
+        cards:
           - type: custom:apexcharts-card
             header:
               show: true
@@ -191,7 +203,7 @@ views:
             graph_span: 3d
             apex_config:
               chart:
-                height: 220
+                height: 300
             series:
               - entity: sensor.si_pool_pool_temperature
                 name: Pool
@@ -200,6 +212,8 @@ views:
                 opacity: 0.3
                 color: "#00acc1"
 
+      - type: grid
+        cards:
           - type: custom:apexcharts-card
             header:
               show: true
@@ -208,7 +222,7 @@ views:
             graph_span: 24h
             apex_config:
               chart:
-                height: 260
+                height: 300
             series:
               - entity: sensor.si_pool_pool_meter_power
                 name: Pump power
@@ -222,22 +236,13 @@ views:
                 curve: smooth
                 color: "#4caf50"
 
-          - type: entities
-            title: Pump electrics
-            entities:
-              - entity: sensor.si_pool_pool_meter_power
-                name: Power
-              - entity: sensor.si_pool_pool_meter_current
-                name: Current
-              - entity: sensor.si_pool_pool_meter_voltage
-                name: Voltage
-
   # ===========================================================================
   - title: Setup
     path: pool-setup
     icon: mdi:cog
     type: sections
-    max_columns: 3
+    max_columns: 2
+    dense_section_placement: true
     sections:
 
       - type: grid

@@ -10,11 +10,11 @@ the entity IDs the dashboards expect. Read on only if something doesn't line up.
 | SI Gateway | `si_gateway` | `sensor.si_gateway_inverter_battery_soc` |
 | SI Water | `si_water` | `sensor.si_water_tank_level` |
 | SI Pool | `si_pool` | `sensor.si_pool_pool_temperature` |
-| SI Gate | `si_gate` | `sensor.si_gate_gate_state` |
+| SI Access | `si_access` | `sensor.si_access_gate_state` |
 
 Home Assistant builds an entity ID from the **device name** plus the **entity
 name**. SI firmware reports the device as plainly `SI Gateway`, `SI Water`,
-`SI Pool` or `SI Gate`, so every install lands on the same IDs.
+`SI Pool` or `SI Access`, so every install lands on the same IDs.
 
 ## Finding your actual slug
 

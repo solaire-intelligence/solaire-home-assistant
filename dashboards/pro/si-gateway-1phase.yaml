@@ -18,6 +18,7 @@ views:
     icon: mdi:solar-power-variant
     type: sections
     max_columns: 3
+    dense_section_placement: true
     sections:
 
       # ---------------------------------------------------------------- NOW --
@@ -184,27 +185,6 @@ views:
             tap_action:
               action: toggle
 
-          - type: custom:apexcharts-card
-            header:
-              show: true
-              title: Surplus over the day
-              show_states: true
-              colorize_states: true
-            graph_span: 24h
-            apex_config:
-              chart:
-                height: 180
-              stroke:
-                width: 2
-            series:
-              - entity: sensor.si_gateway_si_surplus_scale
-                name: Surplus
-                type: area
-                curve: smooth
-                opacity: 0.3
-                color: "#4caf50"
-
-      # -------------------------------------------------------------- TODAY --
       - type: grid
         cards:
           - type: heading
@@ -263,7 +243,6 @@ views:
 
       # ------------------------------------------------------------- CHARTS --
       - type: grid
-        column_span: 2
         cards:
           - type: heading
             heading: History
@@ -307,6 +286,32 @@ views:
                 curve: smooth
                 color: "#43a047"
 
+      - type: grid
+        cards:
+          - type: custom:apexcharts-card
+            header:
+              show: true
+              title: Surplus over the day
+              show_states: true
+              colorize_states: true
+            graph_span: 24h
+            apex_config:
+              chart:
+                height: 300
+              stroke:
+                width: 2
+            series:
+              - entity: sensor.si_gateway_si_surplus_scale
+                name: Surplus
+                type: area
+                curve: smooth
+                opacity: 0.3
+                color: "#4caf50"
+
+      # -------------------------------------------------------------- TODAY --
+
+      - type: grid
+        cards:
           - type: custom:apexcharts-card
             header:
               show: true
@@ -314,7 +319,7 @@ views:
             graph_span: 48h
             apex_config:
               chart:
-                height: 200
+                height: 300
               yaxis:
                 min: 0
                 max: 100
@@ -326,42 +331,13 @@ views:
                 opacity: 0.3
                 color: "#43a047"
 
-          - type: custom:apexcharts-card
-            header:
-              show: true
-              title: Daily energy
-            graph_span: 14d
-            span:
-              end: day
-            apex_config:
-              chart:
-                height: 240
-                type: bar
-              plotOptions:
-                bar:
-                  columnWidth: 60%
-            series:
-              - entity: sensor.si_gateway_inverter_day_pv_energy
-                name: Solar
-                type: column
-                group_by:
-                  func: max
-                  duration: 1d
-                color: "#ffb300"
-              - entity: sensor.si_gateway_inverter_day_grid_import
-                name: Grid import
-                type: column
-                group_by:
-                  func: max
-                  duration: 1d
-                color: "#e53935"
-
   # ===========================================================================
   - title: Inverter
     path: inverter
     icon: mdi:cog
     type: sections
     max_columns: 3
+    dense_section_placement: true
     sections:
 
       - type: grid
@@ -402,6 +378,13 @@ views:
             icon: mdi:cash-sync
             tap_action:
               action: toggle
+      - type: grid
+        cards:
+          - type: heading
+            heading: Currents & limits
+            heading_style: title
+            icon: mdi:current-dc
+
           - type: custom:mushroom-number-card
             entity: number.si_gateway_inverter_grid_charge_battery_current
             name: Grid charge current
@@ -502,25 +485,6 @@ views:
                   {% if t > 45 %}red{% elif t > 35 %}orange{% else %}green{% endif %}
                 entity: sensor.si_gateway_inverter_battery_temperature
 
-          - type: custom:apexcharts-card
-            header:
-              show: true
-              title: Temperatures
-            graph_span: 24h
-            apex_config:
-              chart:
-                height: 200
-            series:
-              - entity: sensor.si_gateway_inverter_radiator_temperature
-                name: Radiator
-                curve: smooth
-              - entity: sensor.si_gateway_inverter_dc_transformer_temperature
-                name: DC transformer
-                curve: smooth
-              - entity: sensor.si_gateway_inverter_battery_temperature
-                name: Battery
-                curve: smooth
-
           - type: entities
             title: Strings & electrical
             entities:
@@ -555,3 +519,24 @@ views:
                 name: Array size (kWp)
               - entity: number.si_gateway_electricity_tariff
                 name: Tariff
+
+      - type: grid
+        cards:
+          - type: custom:apexcharts-card
+            header:
+              show: true
+              title: Temperatures
+            graph_span: 24h
+            apex_config:
+              chart:
+                height: 300
+            series:
+              - entity: sensor.si_gateway_inverter_radiator_temperature
+                name: Radiator
+                curve: smooth
+              - entity: sensor.si_gateway_inverter_dc_transformer_temperature
+                name: DC transformer
+                curve: smooth
+              - entity: sensor.si_gateway_inverter_battery_temperature
+                name: Battery
+                curve: smooth

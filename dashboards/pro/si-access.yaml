@@ -1,0 +1,131 @@
+# =============================================================================
+# SI Access — single gate opener  ·  PRO
+# =============================================================================
+# Requires (install via HACS > Frontend):
+#   • Mushroom       https://github.com/piitaya/lovelace-mushroom
+#   • ApexCharts     https://github.com/RomRider/apexcharts-card
+#
+# Device slug assumed: si_gate
+#
+# ---------------------------------------------------------------------------
+# WIRING ASSUMPTION — read this before you trust the state card
+#
+# The dashboard assumes the opto input is ENERGISED WHEN THE GATE IS CLOSED
+# (a limit switch or the motor controller's "closed" status output).
+#
+# Wired the other way round? Swap 'Closed' and 'Open' in the template below.
+# No status output wired at all? Delete the state card — a card that guesses
+# where your gate is, is worse than no card.
+# ---------------------------------------------------------------------------
+
+views:
+  - title: Gate
+    path: gate
+    icon: mdi:gate
+    type: sections
+    max_columns: 2
+    dense_section_placement: true
+    sections:
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Gate
+            heading_style: title
+            icon: mdi:gate
+
+          - type: custom:mushroom-template-card
+            primary: Gate
+            secondary: >-
+              {% set v = states('binary_sensor.si_access_gate_input') %}
+              {% if v == 'on' %}Closed
+              {% elif v == 'off' %}Open
+              {% else %}No data{% endif %}
+            icon: >-
+              {% set v = states('binary_sensor.si_access_gate_input') %}
+              {% if v == 'on' %}mdi:gate
+              {% elif v == 'off' %}mdi:gate-open
+              {% else %}mdi:gate-alert{% endif %}
+            icon_color: >-
+              {% set v = states('binary_sensor.si_access_gate_input') %}
+              {% if v == 'on' %}grey{% elif v == 'off' %}green{% else %}grey{% endif %}
+            entity: binary_sensor.si_access_gate_input
+
+          - type: custom:mushroom-template-card
+            primary: Trigger gate
+            secondary: 500 ms pulse, same as your remote
+            icon: mdi:gate-arrow-right
+            icon_color: teal
+            entity: button.si_access_gate_trigger
+            tap_action:
+              action: toggle
+
+          - type: markdown
+            content: >
+              The trigger pulses the motor controller's own pushbutton input for
+              500 ms — exactly what your wall button or remote does. The motor's
+              built-in logic decides whether that means open, stop or close.
+              Nothing about that behaviour lives in Home Assistant, so the gate
+              keeps working with your hub switched off.
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Diagnostics
+            heading_style: title
+            icon: mdi:heart-pulse
+
+          - type: custom:mushroom-template-card
+            primary: Controller temperature
+            secondary: >-
+              {% set r = states('sensor.si_access_temperature') %}
+              {{ 'No data' if r in ['unknown','unavailable','none'] else (r | round(1) ~ ' °C') }}
+            icon: mdi:thermometer
+            icon_color: >-
+              {% set r = states('sensor.si_access_temperature') %}
+              {% if r in ['unknown','unavailable','none'] %}grey
+              {% else %}{% set t = r | float(0) %}
+              {% if t > 60 %}red{% elif t > 45 %}orange{% else %}blue{% endif %}{% endif %}
+            entity: sensor.si_access_temperature
+
+          - type: entities
+            title: Device
+            entities:
+              - entity: binary_sensor.si_access_gate_input
+                name: Gate input (raw)
+              - entity: sensor.si_access_si_serial
+                name: Serial number
+              - entity: sensor.si_access_si_identity
+                name: Identity
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Activity
+            heading_style: title
+            icon: mdi:chart-timeline
+
+          - type: history-graph
+            hours_to_show: 48
+            title: Gate state
+            entities:
+              - entity: binary_sensor.si_access_gate_input
+                name: Gate input
+
+      - type: grid
+        cards:
+          - type: custom:apexcharts-card
+            header:
+              show: true
+              title: Controller temperature
+              show_states: true
+            graph_span: 48h
+            apex_config:
+              chart:
+                height: 300
+            series:
+              - entity: sensor.si_access_temperature
+                name: Temperature
+                type: line
+                curve: smooth
+                color: "#1e88e5"

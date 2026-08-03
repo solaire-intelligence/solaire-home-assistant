@@ -14,7 +14,8 @@ Home Assistant finds ESPHome devices over mDNS on the local network.
   **ESPHome** → enter the device's IP or its `.local` hostname, port `6053`,
   leave the encryption key blank.
 - **Find the IP** from your router's DHCP table — look for a hostname starting
-  `si-gateway-`, `si-water-`, `si-pool-` or `si-gate-`.
+  `si-gateway-`, `si-water-`, `si-pool-` or `si-gate-` (the hostname
+  still says gate; the Home Assistant name is SI Access).
 
 ## It asks for an encryption key
 
@@ -25,10 +26,10 @@ Check the hostname it is asking about.
 ## Cards say "Entity not available"
 
 Almost always the device slug. The dashboards assume `si_gateway`, `si_water`,
-`si_pool`, `si_gate`.
+`si_pool`, `si_access`.
 
 Go to **Developer Tools → States** and filter on `battery_soc` (gateway),
-`tank_level` (water), `pool_temperature` (pool) or `gate_state` (gate). Read the
+`tank_level` (water), `pool_temperature` (pool) or `gate_state` (access). Read the
 entity ID you actually have, then follow
 [entity-naming.md](entity-naming.md) — either rename the device or retarget the
 file.

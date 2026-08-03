@@ -1,5 +1,5 @@
 # =============================================================================
-# SI Gate — garage door
+# SI Access — garage door
 # Core cards only. No HACS, no custom cards, no template sensors.
 # =============================================================================
 # Device slug assumed: si_gate
@@ -24,7 +24,7 @@
 # Once that is flashed, swap the two conditional cards below for:
 #
 #   - type: tile
-#     entity: cover.si_gate_garage_door
+#     entity: cover.si_access_garage_door
 #     features:
 #       - type: cover-open-close
 #
@@ -36,6 +36,7 @@ views:
     icon: mdi:garage
     type: sections
     max_columns: 2
+    dense_section_placement: true
     sections:
 
       - type: grid
@@ -48,11 +49,11 @@ views:
           - type: conditional
             conditions:
               - condition: state
-                entity: binary_sensor.si_gate_gate_input
+                entity: binary_sensor.si_access_gate_input
                 state: "on"
             card:
               type: tile
-              entity: binary_sensor.si_gate_gate_input
+              entity: binary_sensor.si_access_gate_input
               name: Closed
               icon: mdi:garage
               color: grey
@@ -60,17 +61,17 @@ views:
           - type: conditional
             conditions:
               - condition: state
-                entity: binary_sensor.si_gate_gate_input
+                entity: binary_sensor.si_access_gate_input
                 state: "off"
             card:
               type: tile
-              entity: binary_sensor.si_gate_gate_input
+              entity: binary_sensor.si_access_gate_input
               name: Open
               icon: mdi:garage-open
               color: amber
 
           - type: button
-            entity: button.si_gate_gate_trigger
+            entity: button.si_access_gate_trigger
             name: Operate door
             icon: mdi:garage-alert
             show_state: false
@@ -94,22 +95,21 @@ views:
             icon: mdi:heart-pulse
 
           - type: tile
-            entity: sensor.si_gate_temperature
+            entity: sensor.si_access_temperature
             name: Controller temperature
             icon: mdi:thermometer
 
           - type: entities
             title: Device
             entities:
-              - entity: binary_sensor.si_gate_gate_input
+              - entity: binary_sensor.si_access_gate_input
                 name: Door input (raw)
-              - entity: sensor.si_gate_si_serial
+              - entity: sensor.si_access_si_serial
                 name: Serial number
-              - entity: sensor.si_gate_si_identity
+              - entity: sensor.si_access_si_identity
                 name: Identity
 
       - type: grid
-        column_span: 2
         cards:
           - type: heading
             heading: Activity
@@ -120,12 +120,14 @@ views:
             hours_to_show: 48
             title: Door state
             entities:
-              - entity: binary_sensor.si_gate_gate_input
+              - entity: binary_sensor.si_access_gate_input
                 name: Door input
 
+      - type: grid
+        cards:
           - type: history-graph
             hours_to_show: 48
             title: Controller temperature
             entities:
-              - entity: sensor.si_gate_temperature
+              - entity: sensor.si_access_temperature
                 name: Temperature
