@@ -1,2 +1,11 @@
 *.retargeted.yaml
 .DS_Store
+
+# Retail/marketing working assets — these live in "SI Gateway - Listing Pack",
+# not in the public HA repo. Only images the README references belong here.
+images/gallery/
+images/*.HEIC
+images/GATEWAY*
+images/GAtEWAY*
+images/si-gateway-takealot-*.png
+images/si-gateway-unit-cutout.png
