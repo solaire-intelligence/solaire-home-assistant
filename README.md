@@ -90,7 +90,7 @@ battery on a bench, an RS485 cable pulled during maintenance — none of them le
 your pool green.
 
 Full explainer, including a live demo you can try without any hardware:
-**[solaire-intelligence.co.za/ecm.html](https://solaire-intelligence.co.za/ecm.html)**
+**[solaire-intelligence.co.za/ecm](https://solaire-intelligence.co.za/ecm)**
 
 ---
 
@@ -211,6 +211,9 @@ hardware in South Africa: local logic, cloud-optional operation, Home Assistant
 compatibility by default.
 
 - Web: [solaire-intelligence.co.za](https://solaire-intelligence.co.za)
+- SI Gateway (Sunsynk & Deye, RS485, local): [solaire-intelligence.co.za/si-gateway](https://solaire-intelligence.co.za/si-gateway)
+- Guide: [How to connect a Sunsynk or Deye inverter to Home Assistant](https://solaire-intelligence.co.za/sunsynk-deye-home-assistant)
+- Compared: [SI Gateway vs the Sunsynk WiFi dongle](https://solaire-intelligence.co.za/sunsynk-wifi-dongle-alternative)
 
 ## Licence
 
