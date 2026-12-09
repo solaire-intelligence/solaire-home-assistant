@@ -41,7 +41,7 @@ for f in "$@"; do
 
   # Match the slug only where it follows a domain prefix, so a stray word in a
   # markdown card is never rewritten.
-  sed -E "s/\b(sensor|binary_sensor|switch|number|select|button|light|text)\.${FROM}_/\1.${TO}_/g" \
+  sed -E "s/(^|[^A-Za-z0-9_])(sensor|binary_sensor|switch|number|select|button|light|text)\.${FROM}_/\1\2.${TO}_/g" \
     "$f" > "$out"
 
   before=$(grep -c "\.${FROM}_" "$f" || true)
