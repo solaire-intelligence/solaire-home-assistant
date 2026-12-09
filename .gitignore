@@ -9,3 +9,6 @@ images/GATEWAY*
 images/GAtEWAY*
 images/si-gateway-takealot-*.png
 images/si-gateway-unit-cutout.png
+
+# raw exports from a live HA install (house-specific) - never publish
+_import/

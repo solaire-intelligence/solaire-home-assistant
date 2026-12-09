@@ -1,0 +1,661 @@
+# =============================================================================
+# SI Gateway — single-phase PARALLEL PAIR (2 x Sunsynk / Deye)  ·  CORE
+# =============================================================================
+# Built-in Home Assistant cards only — no HACS, nothing to install.
+# For the si-gateway-par-stock build: master on Modbus 1, second on Modbus 2.
+#
+#   inverter_*     the SITE — both inverters added together
+#   inverter_1_*   the master on its own
+#   inverter_2_*   the second inverter on its own
+#   Volts, temps, SOC and the master's settings stay plain inverter_*.
+#
+# Device slug assumed: si_gateway
+# Paste into: Settings > Dashboards > (your dashboard) > Edit > 3 dots >
+#             Raw configuration editor
+# =============================================================================
+
+views:
+  # ===========================================================================
+  - title: Solar
+    path: solar
+    icon: mdi:solar-power-variant
+    type: sections
+    max_columns: 3
+    dense_section_placement: true
+    badges:
+      - type: entity
+        entity: binary_sensor.si_gateway_inverter_grid_connected_status
+        name: Grid
+        show_name: true
+        color: green
+      - type: entity
+        entity: sensor.si_gateway_si_surplus_tier
+        name: ECM
+        show_name: true
+        icon: mdi:leaf
+        color: light-green
+      - type: entity
+        entity: binary_sensor.si_gateway_inverter_2_online
+        name: Inverter 2
+        show_name: true
+        color: green
+      - type: entity
+        entity: binary_sensor.si_gateway_smoke_alarm
+        name: Fire alarm
+        show_name: true
+        icon: mdi:smoke-detector-variant
+        color: red
+    sections:
+
+      # ---------------------------------------------------------------- NOW --
+      - type: grid
+        cards:
+          - type: heading
+            heading: Right now
+            heading_style: title
+            icon: mdi:flash
+
+          - type: tile
+            entity: sensor.si_gateway_inverter_battery_soc
+            name: Battery
+            icon: mdi:battery-high
+            color: green
+            grid_options:
+              columns: 12
+          - type: tile
+            entity: sensor.si_gateway_inverter_solar_power
+            name: Solar · both
+            icon: mdi:solar-power
+            color: amber
+          - type: tile
+            entity: sensor.si_gateway_inverter_load_power
+            name: Load · both
+            icon: mdi:home-lightning-bolt
+            color: blue
+          - type: tile
+            entity: sensor.si_gateway_inverter_grid_power
+            name: Grid (+ import / − export)
+            icon: mdi:transmission-tower
+            color: purple
+          - type: tile
+            entity: sensor.si_gateway_inverter_battery_power
+            name: Battery (− charging)
+            icon: mdi:battery-charging
+            color: green
+          - type: tile
+            entity: sensor.si_gateway_inverter_battery_voltage
+            name: Battery voltage
+            icon: mdi:car-battery
+            color: green
+          - type: tile
+            entity: sensor.si_gateway_inverter_grid_voltage
+            name: Grid voltage
+            icon: mdi:sine-wave
+            color: purple
+
+          - type: markdown
+            content: >-
+              {% set a = states('sensor.si_gateway_inverter_1_inverter_power') | float(0) | abs %}
+              {% set b = states('sensor.si_gateway_inverter_2_inverter_power') | float(0) | abs %}
+              {% set t = a + b %}
+              **Sharing the load** ·
+              {% if t < 50 %}both idle
+              {% else %}Inverter 1 **{{ (a / t * 100) | round(0) | int }}%** ({{ a | int }} W) ·
+              Inverter 2 **{{ (b / t * 100) | round(0) | int }}%** ({{ b | int }} W){% endif %}
+              {% if not is_state('binary_sensor.si_gateway_inverter_2_online','on') %}
+
+              ⚠️ Inverter 2 is not answering — totals are inverter 1 only.{% endif %}
+
+      # ------------------------------------------------------------ ECM ------
+      - type: grid
+        cards:
+          - type: heading
+            heading: Surplus & ECM
+            heading_style: title
+            icon: mdi:leaf
+
+          - type: gauge
+            entity: sensor.si_gateway_si_surplus_scale
+            name: Energy Comfort Model
+            min: 0
+            max: 20
+            needle: true
+            segments:
+              - from: 0
+                color: "#e53935"
+              - from: 5
+                color: "#fb8c00"
+              - from: 10
+                color: "#fdd835"
+              - from: 13
+                color: "#7cb342"
+              - from: 17
+                color: "#2e7d32"
+
+          - type: markdown
+            content: >-
+              {% set s = states('sensor.si_gateway_si_surplus_scale') | int(-1) %}
+              {% set gv = states('sensor.si_gateway_inverter_grid_voltage') | float(0) %}
+              ### {{ states('sensor.si_gateway_si_surplus_tier') }}
+              {% if s == 0 and gv < 180 and is_state('switch.si_gateway_ecm_grid_down_hold','on') %}Held at **0** — grid voltage reads **{{ gv | round(0) }} V**, which the
+              gateway treats as grid down.
+              {% elif s >= 17 %}Maximum surplus. Run everything.
+              {% elif s >= 13 %}Surplus available — the window for pumps and heating.
+              {% elif s >= 10 %}Stable. Selective loads can run.
+              {% elif s >= 5 %}Constrained. Hold off high-draw loads.
+              {% elif s >= 0 %}Protect the essentials.
+              {% else %}No score yet.{% endif %}
+
+              Time-of-day weight **{{ states('sensor.si_gateway_ecm_time_weight') | float(0) | round(2) }}**
+              · {{ states('select.si_gateway_site_location') }}
+
+          - type: tile
+            entity: switch.si_gateway_si_battery_boost
+            name: Battery Boost (master)
+            icon: mdi:battery-charging-high
+            color: green
+            features:
+              - type: toggle
+          - type: tile
+            entity: sensor.si_gateway_si_boost_remaining
+            name: Boost remaining
+            icon: mdi:timer-sand
+            color: green
+
+          - type: entities
+            entities:
+              - entity: number.si_gateway_si_solar_peak_kw
+                name: Array size, both inverters
+              - entity: number.si_gateway_ecm_night_weight
+                name: ECM night weight
+              - entity: select.si_gateway_site_location
+                name: Site location
+              - entity: switch.si_gateway_ecm_grid_down_hold
+                name: ECM to 0 when grid is down
+              - entity: number.si_gateway_si_boost_duration
+                name: Boost duration
+              - entity: number.si_gateway_si_boost_charge_current
+                name: Boost charge current
+
+      # -------------------------------------------------------------- TODAY --
+      - type: grid
+        cards:
+          - type: heading
+            heading: Today
+            heading_style: title
+            icon: mdi:calendar-today
+
+          - type: tile
+            entity: sensor.si_gateway_inverter_day_pv_energy
+            name: Generated
+            icon: mdi:solar-power-variant
+            color: amber
+          - type: tile
+            entity: sensor.si_gateway_inverter_day_load_energy
+            name: Consumed
+            icon: mdi:home-lightning-bolt-outline
+            color: blue
+          - type: tile
+            entity: sensor.si_gateway_inverter_day_grid_import
+            name: Imported
+            icon: mdi:transmission-tower-export
+            color: red
+          - type: tile
+            entity: sensor.si_gateway_inverter_day_grid_export
+            name: Exported
+            icon: mdi:transmission-tower-import
+            color: green
+          - type: tile
+            entity: sensor.si_gateway_inverter_day_battery_charge
+            name: Battery in
+            icon: mdi:battery-arrow-up
+            color: green
+          - type: tile
+            entity: sensor.si_gateway_inverter_day_battery_discharge
+            name: Battery out
+            icon: mdi:battery-arrow-down
+            color: orange
+          - type: tile
+            entity: sensor.si_gateway_solar_independence_today
+            name: Solar independence
+            icon: mdi:white-balance-sunny
+            color: light-green
+          - type: tile
+            entity: sensor.si_gateway_solar_savings_today
+            name: Saved today
+            icon: mdi:cash-plus
+            color: teal
+          - type: tile
+            entity: sensor.si_gateway_solar_savings_month
+            name: Saved this month
+            icon: mdi:cash-multiple
+            color: teal
+          - type: tile
+            entity: sensor.si_gateway_grid_cost_month
+            name: Grid cost this month
+            icon: mdi:cash-minus
+            color: red
+          - type: tile
+            entity: sensor.si_gateway_solar_savings_lifetime
+            name: Saved lifetime
+            icon: mdi:piggy-bank
+            color: teal
+          - type: tile
+            entity: number.si_gateway_electricity_tariff
+            name: Tariff
+            icon: mdi:cash
+            color: grey
+
+      # ------------------------------------------------------------- CHARTS --
+      - type: grid
+        cards:
+          - type: heading
+            heading: History
+            heading_style: title
+            icon: mdi:chart-line
+          - type: history-graph
+            title: Power flow · site
+            hours_to_show: 24
+            entities:
+              - entity: sensor.si_gateway_inverter_solar_power
+                name: Solar
+              - entity: sensor.si_gateway_inverter_load_power
+                name: Load
+              - entity: sensor.si_gateway_inverter_grid_power
+                name: Grid
+              - entity: sensor.si_gateway_inverter_battery_power
+                name: Battery
+          - type: history-graph
+            title: ECM
+            hours_to_show: 24
+            entities:
+              - entity: sensor.si_gateway_si_surplus_scale
+                name: Surplus scale
+          - type: history-graph
+            title: Battery
+            hours_to_show: 48
+            entities:
+              - entity: sensor.si_gateway_inverter_battery_soc
+                name: SOC
+
+      # ------------------------------------------------------------- SAFETY --
+      - type: grid
+        cards:
+          - type: heading
+            heading: Fire early warning
+            heading_style: title
+            icon: mdi:fire-alert
+          - type: tile
+            entity: sensor.si_gateway_smoke_alarm_status
+            name: Status
+            icon: mdi:smoke-detector-variant
+            color: green
+            grid_options:
+              columns: 12
+          - type: tile
+            entity: sensor.si_gateway_plant_temperature
+            name: Plant temperature
+            icon: mdi:thermometer
+            color: orange
+          - type: tile
+            entity: sensor.si_gateway_plant_temperature_rise
+            name: Temperature rise
+            icon: mdi:thermometer-chevron-up
+            color: orange
+          - type: tile
+            entity: button.si_gateway_test_smoke_alarm
+            name: Send test alert
+            icon: mdi:bell-ring-outline
+            color: blue
+            tap_action:
+              action: toggle
+          - type: tile
+            entity: button.si_gateway_reset_smoke_alarm
+            name: Reset alarm
+            icon: mdi:restart
+            color: red
+            tap_action:
+              action: toggle
+
+  # ===========================================================================
+  - title: Inverters
+    path: inverters
+    icon: mdi:sync
+    type: sections
+    max_columns: 3
+    dense_section_placement: true
+    sections:
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Inverter 1 · master
+            heading_style: title
+            icon: mdi:numeric-1-box-outline
+          - type: tile
+            entity: sensor.si_gateway_inverter_1_inverter_power
+            name: Output
+            icon: mdi:sine-wave
+            color: purple
+          - type: tile
+            entity: sensor.si_gateway_inverter_1_solar_power
+            name: Solar
+            icon: mdi:solar-power
+            color: amber
+          - type: tile
+            entity: sensor.si_gateway_inverter_1_load_power
+            name: Load
+            icon: mdi:home-lightning-bolt
+            color: blue
+          - type: tile
+            entity: sensor.si_gateway_inverter_1_battery_power
+            name: Battery (− in)
+            icon: mdi:battery
+            color: green
+          - type: entities
+            entities:
+              - entity: sensor.si_gateway_inverter_overall_state
+                name: State
+              - entity: sensor.si_gateway_inverter_1_grid_ct_power
+                name: Grid CT
+              - entity: sensor.si_gateway_inverter_inverter_voltage
+                name: Output voltage
+              - entity: sensor.si_gateway_inverter_inverter_frequency
+                name: Output frequency
+              - type: divider
+              - entity: sensor.si_gateway_inverter_pv1_power
+                name: PV1
+              - entity: sensor.si_gateway_inverter_pv1_voltage
+                name: PV1 voltage
+              - entity: sensor.si_gateway_inverter_pv2_power
+                name: PV2
+              - entity: sensor.si_gateway_inverter_pv2_voltage
+                name: PV2 voltage
+              - entity: sensor.si_gateway_inverter_1_day_pv_energy
+                name: Solar today
+              - type: divider
+              - entity: sensor.si_gateway_inverter_radiator_temperature
+                name: Radiator
+              - entity: sensor.si_gateway_inverter_dc_transformer_temperature
+                name: DC transformer
+              - entity: sensor.si_gateway_inverter_battery_temperature
+                name: Battery temperature
+              - entity: sensor.si_gateway_inverter_serial
+                name: Serial
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Inverter 2
+            heading_style: title
+            icon: mdi:numeric-2-box-outline
+            badges:
+              - type: entity
+                entity: binary_sensor.si_gateway_inverter_2_online
+                show_state: true
+                color: green
+          - type: tile
+            entity: sensor.si_gateway_inverter_2_inverter_power
+            name: Output
+            icon: mdi:sine-wave
+            color: purple
+          - type: tile
+            entity: sensor.si_gateway_inverter_2_solar_power
+            name: Solar
+            icon: mdi:solar-power
+            color: amber
+          - type: tile
+            entity: sensor.si_gateway_inverter_2_load_power
+            name: Load
+            icon: mdi:home-lightning-bolt
+            color: blue
+          - type: tile
+            entity: sensor.si_gateway_inverter_2_battery_power
+            name: Battery (− in)
+            icon: mdi:battery
+            color: green
+          - type: entities
+            entities:
+              - entity: sensor.si_gateway_inverter_2_overall_state
+                name: State
+              - entity: sensor.si_gateway_inverter_2_grid_ct_power
+                name: Grid CT
+              - entity: sensor.si_gateway_inverter_2_inverter_voltage
+                name: Output voltage
+              - entity: sensor.si_gateway_inverter_2_inverter_frequency
+                name: Output frequency
+              - type: divider
+              - entity: sensor.si_gateway_inverter_2_pv1_power
+                name: PV1
+              - entity: sensor.si_gateway_inverter_2_pv1_voltage
+                name: PV1 voltage
+              - entity: sensor.si_gateway_inverter_2_pv2_power
+                name: PV2
+              - entity: sensor.si_gateway_inverter_2_pv2_voltage
+                name: PV2 voltage
+              - entity: sensor.si_gateway_inverter_2_day_pv_energy
+                name: Solar today
+              - type: divider
+              - entity: sensor.si_gateway_inverter_2_radiator_temperature
+                name: Radiator
+              - entity: sensor.si_gateway_inverter_2_dc_transformer_temperature
+                name: DC transformer
+              - entity: sensor.si_gateway_inverter_2_battery_soc
+                name: SOC as inverter 2 sees it
+              - entity: sensor.si_gateway_inverter_2_serial
+                name: Serial
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Side by side
+            heading_style: title
+            icon: mdi:compare-horizontal
+          - type: history-graph
+            title: Output
+            hours_to_show: 24
+            entities:
+              - entity: sensor.si_gateway_inverter_1_inverter_power
+                name: Inverter 1
+              - entity: sensor.si_gateway_inverter_2_inverter_power
+                name: Inverter 2
+          - type: history-graph
+            title: Solar
+            hours_to_show: 24
+            entities:
+              - entity: sensor.si_gateway_inverter_1_solar_power
+                name: Inverter 1
+              - entity: sensor.si_gateway_inverter_2_solar_power
+                name: Inverter 2
+          - type: history-graph
+            title: Radiator temperature
+            hours_to_show: 24
+            entities:
+              - entity: sensor.si_gateway_inverter_radiator_temperature
+                name: Inverter 1
+              - entity: sensor.si_gateway_inverter_2_radiator_temperature
+                name: Inverter 2
+
+          - type: heading
+            heading: How the totals add up
+            heading_style: subtitle
+            icon: mdi:sigma
+          - type: markdown
+            content: >
+              Solar, battery and inverter output are always the two inverters
+              added together. Pick **Grid** "Master CT" when one clamp measures
+              the whole house, and **Load** "Master only" if the master already
+              reports the whole house — whichever makes the totals match the
+              meter and the master's own screen.
+          - type: entities
+            entities:
+              - entity: select.si_gateway_parallel_grid_reading
+                name: Grid
+              - entity: select.si_gateway_parallel_load_reading
+                name: Load
+              - entity: sensor.si_gateway_si_inverter_config
+                name: Gateway config
+
+  # ===========================================================================
+  - title: Settings
+    path: settings
+    icon: mdi:cog
+    type: sections
+    max_columns: 3
+    dense_section_placement: true
+    sections:
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Inverter 1 · master
+            heading_style: title
+            icon: mdi:numeric-1-box-outline
+          - type: entities
+            entities:
+              - entity: select.si_gateway_inverter_work_mode
+                name: Work mode
+              - entity: select.si_gateway_inverter_energy_pattern
+                name: Energy pattern
+              - entity: switch.si_gateway_inverter_toggle_system_timer
+                name: Use timer
+              - entity: switch.si_gateway_inverter_toggle_grid_charge
+                name: Grid charge
+              - entity: switch.si_gateway_inverter_toggle_solar_sell
+                name: Solar sell
+              - entity: number.si_gateway_inverter_grid_charge_battery_current
+                name: Grid charge current
+              - entity: number.si_gateway_inverter_battery_max_charge_current
+                name: Max charge current
+              - entity: number.si_gateway_inverter_battery_max_discharge_current
+                name: Max discharge current
+          - type: entities
+            title: Time of use
+            entities:
+              - entity: sensor.si_gateway_inverter_time_slot_1
+                name: Slot 1
+              - entity: number.si_gateway_inverter_prog1_capacity
+                name: "  SOC target"
+              - entity: select.si_gateway_inverter_prog1_charge_option
+                name: "  Charge from"
+              - type: divider
+              - entity: sensor.si_gateway_inverter_time_slot_2
+                name: Slot 2
+              - entity: number.si_gateway_inverter_prog2_capacity
+                name: "  SOC target"
+              - entity: select.si_gateway_inverter_prog2_charge_option
+                name: "  Charge from"
+              - type: divider
+              - entity: sensor.si_gateway_inverter_time_slot_3
+                name: Slot 3
+              - entity: number.si_gateway_inverter_prog3_capacity
+                name: "  SOC target"
+              - entity: select.si_gateway_inverter_prog3_charge_option
+                name: "  Charge from"
+              - type: divider
+              - entity: sensor.si_gateway_inverter_time_slot_4
+                name: Slot 4
+              - entity: number.si_gateway_inverter_prog4_capacity
+                name: "  SOC target"
+              - entity: select.si_gateway_inverter_prog4_charge_option
+                name: "  Charge from"
+              - type: divider
+              - entity: sensor.si_gateway_inverter_time_slot_5
+                name: Slot 5
+              - entity: number.si_gateway_inverter_prog5_capacity
+                name: "  SOC target"
+              - entity: select.si_gateway_inverter_prog5_charge_option
+                name: "  Charge from"
+              - type: divider
+              - entity: sensor.si_gateway_inverter_time_slot_6
+                name: Slot 6
+              - entity: number.si_gateway_inverter_prog6_capacity
+                name: "  SOC target"
+              - entity: select.si_gateway_inverter_prog6_charge_option
+                name: "  Charge from"
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Inverter 2
+            heading_style: title
+            icon: mdi:numeric-2-box-outline
+          - type: entities
+            entities:
+              - entity: select.si_gateway_inverter_2_energy_pattern
+                name: Energy pattern
+              - entity: switch.si_gateway_inverter_2_toggle_system_timer
+                name: Use timer
+              - entity: switch.si_gateway_inverter_2_toggle_grid_charge
+                name: Grid charge
+              - entity: switch.si_gateway_inverter_2_toggle_solar_sell
+                name: Solar sell
+              - entity: number.si_gateway_inverter_2_grid_charge_battery_current
+                name: Grid charge current
+          - type: entities
+            title: Time of use
+            entities:
+              - entity: number.si_gateway_inverter_2_prog1_time
+                name: Slot 1 start (HHMM)
+              - entity: number.si_gateway_inverter_2_prog1_capacity
+                name: "  SOC target"
+              - entity: select.si_gateway_inverter_2_prog1_charge_option
+                name: "  Charge from"
+              - type: divider
+              - entity: number.si_gateway_inverter_2_prog2_time
+                name: Slot 2 start (HHMM)
+              - entity: number.si_gateway_inverter_2_prog2_capacity
+                name: "  SOC target"
+              - entity: select.si_gateway_inverter_2_prog2_charge_option
+                name: "  Charge from"
+              - type: divider
+              - entity: number.si_gateway_inverter_2_prog3_time
+                name: Slot 3 start (HHMM)
+              - entity: number.si_gateway_inverter_2_prog3_capacity
+                name: "  SOC target"
+              - entity: select.si_gateway_inverter_2_prog3_charge_option
+                name: "  Charge from"
+              - type: divider
+              - entity: number.si_gateway_inverter_2_prog4_time
+                name: Slot 4 start (HHMM)
+              - entity: number.si_gateway_inverter_2_prog4_capacity
+                name: "  SOC target"
+              - entity: select.si_gateway_inverter_2_prog4_charge_option
+                name: "  Charge from"
+              - type: divider
+              - entity: number.si_gateway_inverter_2_prog5_time
+                name: Slot 5 start (HHMM)
+              - entity: number.si_gateway_inverter_2_prog5_capacity
+                name: "  SOC target"
+              - entity: select.si_gateway_inverter_2_prog5_charge_option
+                name: "  Charge from"
+              - type: divider
+              - entity: number.si_gateway_inverter_2_prog6_time
+                name: Slot 6 start (HHMM)
+              - entity: number.si_gateway_inverter_2_prog6_capacity
+                name: "  SOC target"
+              - entity: select.si_gateway_inverter_2_prog6_charge_option
+                name: "  Charge from"
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Gateway
+            heading_style: title
+            icon: mdi:router-wireless
+          - type: entities
+            entities:
+              - entity: sensor.si_gateway_si_firmware_version
+                name: Firmware
+              - entity: sensor.si_gateway_si_build_name
+                name: Build
+              - entity: sensor.si_gateway_si_ota_status
+                name: OTA
+              - entity: sensor.si_gateway_si_identity
+                name: Identity
+              - entity: sensor.si_gateway_si_serial
+                name: SI serial
+              - entity: sensor.si_gateway_si_wifi_connected_to
+                name: WiFi
+              - entity: light.si_gateway_status_led
+                name: Status LED

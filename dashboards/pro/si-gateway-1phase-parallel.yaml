@@ -1,0 +1,959 @@
+# =============================================================================
+# SI Gateway — single-phase PARALLEL PAIR (2 x Sunsynk / Deye)  ·  PRO
+# =============================================================================
+# For the si-gateway-par-stock build (Oct 2026): master on Modbus 1,
+# second inverter on Modbus 2.
+#
+#   inverter_*     the SITE — both inverters added together (master's topics)
+#   inverter_1_*   the master on its own
+#   inverter_2_*   the second inverter on its own
+#   Volts, temps, SOC and the master's settings stay plain inverter_*.
+#
+# Requires (install via HACS > Frontend):
+#   • Mushroom       https://github.com/piitaya/lovelace-mushroom
+#   • ApexCharts     https://github.com/RomRider/apexcharts-card
+#
+# Device slug assumed: si_gateway
+#   tools/retarget.sh si_gateway si_gateway_xxxxxx dashboards/pro/si-gateway-1phase-parallel.yaml
+#
+# Paste into: Settings > Dashboards > (your dashboard) > Edit > 3 dots >
+#             Raw configuration editor
+# =============================================================================
+
+views:
+  # ===========================================================================
+  - title: Solar
+    path: solar
+    icon: mdi:solar-power-variant
+    type: sections
+    max_columns: 3
+    dense_section_placement: true
+    sections:
+
+      # ---------------------------------------------------------------- NOW --
+      - type: grid
+        cards:
+          - type: heading
+            heading: Right now
+            heading_style: title
+            icon: mdi:flash
+
+          - type: custom:mushroom-chips-card
+            alignment: center
+            chips:
+              - type: template
+                entity: binary_sensor.si_gateway_inverter_grid_connected_status
+                icon: >-
+                  {% set g = states('binary_sensor.si_gateway_inverter_grid_connected_status') %}
+                  {% if g == 'on' %}mdi:transmission-tower
+                  {% elif g == 'off' %}mdi:transmission-tower-off
+                  {% else %}mdi:help-network-outline{% endif %}
+                icon_color: >-
+                  {% set g = states('binary_sensor.si_gateway_inverter_grid_connected_status') %}
+                  {% if g == 'on' %}green{% elif g == 'off' %}red{% else %}grey{% endif %}
+                content: >-
+                  {% set g = states('binary_sensor.si_gateway_inverter_grid_connected_status') %}
+                  {% if g == 'on' %}Grid up{% elif g == 'off' %}GRID DOWN{% else %}No data{% endif %}
+              - type: template
+                entity: sensor.si_gateway_si_surplus_scale
+                icon: mdi:leaf
+                icon_color: >-
+                  {% set s = states('sensor.si_gateway_si_surplus_scale') | int(-1) %}
+                  {% if s >= 17 %}green{% elif s >= 13 %}light-green{% elif s >= 10 %}amber
+                  {% elif s >= 5 %}orange{% elif s >= 0 %}red{% else %}grey{% endif %}
+                content: >-
+                  ECM {{ states('sensor.si_gateway_si_surplus_scale') }} ·
+                  {{ states('sensor.si_gateway_si_surplus_tier') }}
+              - type: template
+                entity: binary_sensor.si_gateway_inverter_2_online
+                icon: mdi:sync
+                icon_color: >-
+                  {{ 'green' if is_state('binary_sensor.si_gateway_inverter_2_online','on') else 'red' }}
+                content: >-
+                  {{ 'Both inverters' if is_state('binary_sensor.si_gateway_inverter_2_online','on')
+                     else 'Inverter 2 not answering' }}
+              - type: template
+                entity: binary_sensor.si_gateway_smoke_alarm
+                icon: >-
+                  {{ 'mdi:fire-alert' if is_state('binary_sensor.si_gateway_smoke_alarm','on') else 'mdi:shield-check' }}
+                icon_color: >-
+                  {{ 'red' if is_state('binary_sensor.si_gateway_smoke_alarm','on') else 'green' }}
+                content: >-
+                  {{ 'FIRE ALARM' if is_state('binary_sensor.si_gateway_smoke_alarm','on') else 'No fire alarm' }}
+
+          - type: custom:mushroom-template-card
+            primary: Battery
+            secondary: >-
+              {% set r = states('sensor.si_gateway_inverter_battery_soc') %}
+              {% if r in ['unknown','unavailable','none'] %}No data
+              {% else %}{% set p = states('sensor.si_gateway_inverter_battery_power') | int(0) %}
+              {{ r | int(0) }}% · {{ states('sensor.si_gateway_inverter_battery_voltage') | float(0) | round(1) }} V ·
+              {% if p < -50 %}charging {{ p | abs }} W{% elif p > 50 %}discharging {{ p }} W{% else %}idle{% endif %}{% endif %}
+            icon: >-
+              {% set r = states('sensor.si_gateway_inverter_battery_soc') %}
+              {% if r in ['unknown','unavailable','none'] %}mdi:battery-unknown
+              {% else %}{% set s = r | int(0) %}
+              {% if s > 90 %}mdi:battery
+              {% elif s > 70 %}mdi:battery-80
+              {% elif s > 50 %}mdi:battery-60
+              {% elif s > 30 %}mdi:battery-40
+              {% elif s > 15 %}mdi:battery-20
+              {% else %}mdi:battery-alert{% endif %}{% endif %}
+            icon_color: >-
+              {% set r = states('sensor.si_gateway_inverter_battery_soc') %}
+              {% if r in ['unknown','unavailable','none'] %}grey
+              {% else %}{% set s = r | int(0) %}
+              {% if s > 60 %}green{% elif s > 30 %}orange{% else %}red{% endif %}{% endif %}
+            badge_icon: >-
+              {% set p = states('sensor.si_gateway_inverter_battery_power') | float(0) %}
+              {% if p < -50 %}mdi:arrow-up{% elif p > 50 %}mdi:arrow-down{% endif %}
+            badge_color: >-
+              {{ 'green' if states('sensor.si_gateway_inverter_battery_power') | float(0) < 0 else 'orange' }}
+            entity: sensor.si_gateway_inverter_battery_soc
+
+          - type: grid
+            columns: 2
+            square: false
+            cards:
+              - type: custom:mushroom-template-card
+                primary: Solar · both
+                secondary: >-
+                  {% set v = states('sensor.si_gateway_inverter_solar_power') %}
+                  {{ '—' if v in ['unknown','unavailable','none'] else (v | int(0) ~ ' W') }}
+                icon: mdi:solar-power
+                icon_color: >-
+                  {% set p = states('sensor.si_gateway_inverter_solar_power') | float(0) %}
+                  {% if p > 4000 %}amber{% elif p > 300 %}yellow{% else %}grey{% endif %}
+                entity: sensor.si_gateway_inverter_solar_power
+
+              - type: custom:mushroom-template-card
+                primary: Load · both
+                secondary: >-
+                  {% set v = states('sensor.si_gateway_inverter_load_power') %}
+                  {{ '—' if v in ['unknown','unavailable','none'] else (v | int(0) ~ ' W') }}
+                icon: mdi:home-lightning-bolt
+                icon_color: blue
+                entity: sensor.si_gateway_inverter_load_power
+
+              - type: custom:mushroom-template-card
+                primary: >-
+                  {% set p = states('sensor.si_gateway_inverter_grid_power') | float(0) %}
+                  {{ 'Exporting' if p < -20 else ('Importing' if p > 20 else 'Grid') }}
+                secondary: >-
+                  {% set v = states('sensor.si_gateway_inverter_grid_power') %}
+                  {{ '—' if v in ['unknown','unavailable','none'] else (v | int(0) | abs ~ ' W · ' ~ states('sensor.si_gateway_inverter_grid_voltage') | float(0) | round(0) ~ ' V') }}
+                icon: >-
+                  {% if states('sensor.si_gateway_inverter_grid_power') | float(0) < -20 %}mdi:transmission-tower-import
+                  {% else %}mdi:transmission-tower-export{% endif %}
+                icon_color: >-
+                  {% set p = states('sensor.si_gateway_inverter_grid_power') | float(0) %}
+                  {% if p < -20 %}green{% elif p > 1000 %}red{% elif p > 20 %}orange{% else %}grey{% endif %}
+                entity: sensor.si_gateway_inverter_grid_power
+
+              - type: custom:mushroom-template-card
+                primary: Inverter output
+                secondary: >-
+                  {% set v = states('sensor.si_gateway_inverter_inverter_power') %}
+                  {{ '—' if v in ['unknown','unavailable','none'] else (v | int(0) ~ ' W') }}
+                icon: mdi:sine-wave
+                icon_color: purple
+                entity: sensor.si_gateway_inverter_inverter_power
+
+          # Share of the work — one bar per inverter
+          - type: custom:mushroom-template-card
+            primary: Who's carrying the load
+            secondary: >-
+              {% set a = states('sensor.si_gateway_inverter_1_inverter_power') | float(0) %}
+              {% set b = states('sensor.si_gateway_inverter_2_inverter_power') | float(0) %}
+              {% set t = (a | abs) + (b | abs) %}
+              {% if t < 50 %}Both idle
+              {% else %}Inverter 1 {{ (a | abs / t * 100) | round(0) | int }}% · Inverter 2 {{ (b | abs / t * 100) | round(0) | int }}%{% endif %}
+            icon: mdi:scale-balance
+            icon_color: >-
+              {% set a = states('sensor.si_gateway_inverter_1_inverter_power') | float(0) | abs %}
+              {% set b = states('sensor.si_gateway_inverter_2_inverter_power') | float(0) | abs %}
+              {% set m = (a + b) / 2 %}
+              {% if m > 0 and ((a - m) > 500 and (a - m) / m > 0.2 or (b - m) > 500 and (b - m) / m > 0.2) %}orange{% else %}green{% endif %}
+            tap_action:
+              action: navigate
+              navigation_path: inverters
+
+      # ------------------------------------------------------------ ECM ------
+      - type: grid
+        cards:
+          - type: heading
+            heading: Surplus & ECM
+            heading_style: title
+            icon: mdi:leaf
+
+          - type: gauge
+            entity: sensor.si_gateway_si_surplus_scale
+            name: Energy Comfort Model
+            min: 0
+            max: 20
+            needle: true
+            segments:
+              - from: 0
+                color: "#e53935"
+              - from: 5
+                color: "#fb8c00"
+              - from: 10
+                color: "#fdd835"
+              - from: 13
+                color: "#7cb342"
+              - from: 17
+                color: "#2e7d32"
+
+          - type: custom:mushroom-template-card
+            primary: >-
+              {{ states('sensor.si_gateway_si_surplus_tier') }}
+            secondary: >-
+              {% set s = states('sensor.si_gateway_si_surplus_scale') | int(-1) %}
+              {% set gv = states('sensor.si_gateway_inverter_grid_voltage') | float(0) %}
+              {% if s == 0 and gv < 180 and is_state('switch.si_gateway_ecm_grid_down_hold','on') %}Held at 0 — grid voltage {{ gv | round(0) }} V reads as grid down
+              {% elif s >= 17 %}Maximum surplus. Run everything.
+              {% elif s >= 13 %}Surplus available — the window for pumps and heating.
+              {% elif s >= 10 %}Stable. Selective loads can run.
+              {% elif s >= 5 %}Constrained. Hold off high-draw loads.
+              {% elif s >= 0 %}Protect the essentials.
+              {% else %}No score yet{% endif %}
+            icon: mdi:gauge
+            icon_color: >-
+              {% set s = states('sensor.si_gateway_si_surplus_scale') | int(-1) %}
+              {% if s >= 17 %}green{% elif s >= 13 %}light-green{% elif s >= 10 %}amber
+              {% elif s >= 5 %}orange{% elif s >= 0 %}red{% else %}grey{% endif %}
+            entity: sensor.si_gateway_si_surplus_scale
+
+          - type: custom:mushroom-template-card
+            primary: Time of day
+            secondary: >-
+              Weight {{ states('sensor.si_gateway_ecm_time_weight') | float(0) | round(2) }} ·
+              night {{ states('number.si_gateway_ecm_night_weight') | float(0) | round(2) }} ·
+              {{ states('select.si_gateway_site_location') }}
+            icon: mdi:weather-sunset
+            icon_color: >-
+              {{ 'amber' if states('sensor.si_gateway_ecm_time_weight') | float(0) > 0.7 else 'indigo' }}
+            entity: sensor.si_gateway_ecm_time_weight
+
+          - type: custom:mushroom-template-card
+            primary: Battery Boost
+            secondary: >-
+              {% if is_state('switch.si_gateway_si_battery_boost','on') %}
+                Running · {{ states('sensor.si_gateway_si_boost_remaining') }} left
+              {% else %}
+                Off · {{ states('number.si_gateway_si_boost_duration') | int(0) }} min at
+                {{ states('number.si_gateway_si_boost_charge_current') | int(0) }} A · master
+              {% endif %}
+            icon: mdi:battery-charging-high
+            icon_color: >-
+              {{ 'green' if is_state('switch.si_gateway_si_battery_boost','on') else 'grey' }}
+            entity: switch.si_gateway_si_battery_boost
+            tap_action:
+              action: toggle
+
+          - type: entities
+            entities:
+              - entity: number.si_gateway_si_solar_peak_kw
+                name: Array size, both inverters (kWp)
+              - entity: number.si_gateway_ecm_night_weight
+                name: ECM night weight
+              - entity: select.si_gateway_site_location
+                name: Site location
+              - entity: switch.si_gateway_ecm_grid_down_hold
+                name: ECM to 0 when grid is down
+
+      # -------------------------------------------------------------- TODAY --
+      - type: grid
+        cards:
+          - type: heading
+            heading: Today
+            heading_style: title
+            icon: mdi:calendar-today
+
+          - type: grid
+            columns: 2
+            square: false
+            cards:
+              - type: custom:mushroom-template-card
+                primary: Generated
+                secondary: >-
+                  {% set v = states('sensor.si_gateway_inverter_day_pv_energy') %}
+                  {{ '—' if v in ['unknown','unavailable','none'] else (v | float(0) | round(1) ~ ' kWh') }}
+                icon: mdi:solar-power-variant
+                icon_color: amber
+                entity: sensor.si_gateway_inverter_day_pv_energy
+              - type: custom:mushroom-template-card
+                primary: Consumed
+                secondary: >-
+                  {% set v = states('sensor.si_gateway_inverter_day_load_energy') %}
+                  {{ '—' if v in ['unknown','unavailable','none'] else (v | float(0) | round(1) ~ ' kWh') }}
+                icon: mdi:home-lightning-bolt-outline
+                icon_color: blue
+                entity: sensor.si_gateway_inverter_day_load_energy
+              - type: custom:mushroom-template-card
+                primary: Imported
+                secondary: >-
+                  {% set v = states('sensor.si_gateway_inverter_day_grid_import') %}
+                  {{ '—' if v in ['unknown','unavailable','none'] else (v | float(0) | round(1) ~ ' kWh') }}
+                icon: mdi:transmission-tower-export
+                icon_color: red
+                entity: sensor.si_gateway_inverter_day_grid_import
+              - type: custom:mushroom-template-card
+                primary: Exported
+                secondary: >-
+                  {% set v = states('sensor.si_gateway_inverter_day_grid_export') %}
+                  {{ '—' if v in ['unknown','unavailable','none'] else (v | float(0) | round(1) ~ ' kWh') }}
+                icon: mdi:transmission-tower-import
+                icon_color: green
+                entity: sensor.si_gateway_inverter_day_grid_export
+              - type: custom:mushroom-template-card
+                primary: Battery in
+                secondary: >-
+                  {{ states('sensor.si_gateway_inverter_day_battery_charge') | float(0) | round(1) }} kWh
+                icon: mdi:battery-arrow-up
+                icon_color: green
+                entity: sensor.si_gateway_inverter_day_battery_charge
+              - type: custom:mushroom-template-card
+                primary: Battery out
+                secondary: >-
+                  {{ states('sensor.si_gateway_inverter_day_battery_discharge') | float(0) | round(1) }} kWh
+                icon: mdi:battery-arrow-down
+                icon_color: orange
+                entity: sensor.si_gateway_inverter_day_battery_discharge
+
+          - type: custom:mushroom-template-card
+            primary: Solar independence
+            secondary: >-
+              {{ states('sensor.si_gateway_solar_independence_today') | float(0) | round(0) }}% today ·
+              saved R{{ states('sensor.si_gateway_solar_savings_today') | float(0) | round(2) }}
+            icon: mdi:white-balance-sunny
+            icon_color: >-
+              {% set i = states('sensor.si_gateway_solar_independence_today') | float(0) %}
+              {% if i > 80 %}green{% elif i > 50 %}light-green{% elif i > 25 %}orange{% else %}red{% endif %}
+            entity: sensor.si_gateway_solar_independence_today
+
+          - type: custom:mushroom-template-card
+            primary: This month
+            secondary: >-
+              Saved R{{ states('sensor.si_gateway_solar_savings_month') | float(0) | round(0) }} ·
+              grid cost R{{ states('sensor.si_gateway_grid_cost_month') | float(0) | round(0) }}
+            icon: mdi:cash-multiple
+            icon_color: teal
+            entity: sensor.si_gateway_solar_savings_month
+
+          - type: custom:mushroom-template-card
+            primary: Lifetime
+            secondary: >-
+              Saved R{{ states('sensor.si_gateway_solar_savings_lifetime') | float(0) | round(0) }} ·
+              tariff R{{ states('number.si_gateway_electricity_tariff') | float(0) | round(2) }}/kWh
+            icon: mdi:piggy-bank
+            icon_color: teal
+            entity: sensor.si_gateway_solar_savings_lifetime
+
+      # ------------------------------------------------------------- CHARTS --
+      - type: grid
+        cards:
+          - type: heading
+            heading: History
+            heading_style: title
+            icon: mdi:chart-line
+
+          - type: custom:apexcharts-card
+            header:
+              show: true
+              title: Power flow · site
+              show_states: true
+              colorize_states: true
+            graph_span: 24h
+            apex_config:
+              chart:
+                height: 300
+              legend:
+                show: true
+              stroke:
+                width: 2
+            series:
+              - entity: sensor.si_gateway_inverter_solar_power
+                name: Solar
+                type: area
+                curve: smooth
+                opacity: 0.35
+                color: "#ffb300"
+              - entity: sensor.si_gateway_inverter_load_power
+                name: Load
+                type: line
+                curve: smooth
+                color: "#1e88e5"
+              - entity: sensor.si_gateway_inverter_grid_power
+                name: Grid
+                type: line
+                curve: smooth
+                color: "#8e24aa"
+              - entity: sensor.si_gateway_inverter_battery_power
+                name: Battery
+                type: line
+                curve: smooth
+                color: "#43a047"
+
+          - type: custom:apexcharts-card
+            header:
+              show: true
+              title: ECM and battery
+              show_states: true
+              colorize_states: true
+            graph_span: 24h
+            apex_config:
+              chart:
+                height: 280
+              stroke:
+                width: 2
+            yaxis:
+              - id: ecm
+                min: 0
+                max: 20
+                decimals: 0
+              - id: soc
+                opposite: true
+                min: 0
+                max: 100
+                decimals: 0
+            series:
+              - entity: sensor.si_gateway_si_surplus_scale
+                name: ECM
+                yaxis_id: ecm
+                type: area
+                curve: stepline
+                opacity: 0.3
+                color: "#4caf50"
+              - entity: sensor.si_gateway_inverter_battery_soc
+                name: SOC
+                yaxis_id: soc
+                type: line
+                curve: smooth
+                color: "#1e88e5"
+
+      # ------------------------------------------------------------- SAFETY --
+      - type: grid
+        cards:
+          - type: heading
+            heading: Fire early warning
+            heading_style: title
+            icon: mdi:fire-alert
+
+          - type: custom:mushroom-template-card
+            primary: >-
+              {{ states('sensor.si_gateway_smoke_alarm_status') }}
+            secondary: >-
+              {% set c = states('sensor.si_gateway_fire_alarm_cause') %}
+              Plant {{ states('sensor.si_gateway_plant_temperature') | float(0) | round(1) }} °C ·
+              rise {{ states('sensor.si_gateway_plant_temperature_rise') | float(0) | round(1) }} °C
+              {%- if c not in ['unknown','unavailable','none',''] %} · {{ c }}{% endif %}
+            icon: >-
+              {{ 'mdi:fire-alert' if is_state('binary_sensor.si_gateway_smoke_alarm','on') else 'mdi:smoke-detector-variant' }}
+            icon_color: >-
+              {% if is_state('binary_sensor.si_gateway_smoke_alarm','on') %}red
+              {% elif is_state('binary_sensor.si_gateway_heat_probe_fault','on') %}orange
+              {% else %}green{% endif %}
+            entity: binary_sensor.si_gateway_smoke_alarm
+
+          - type: grid
+            columns: 2
+            square: false
+            cards:
+              - type: custom:mushroom-entity-card
+                entity: button.si_gateway_test_smoke_alarm
+                name: Send test alert
+                icon: mdi:bell-ring-outline
+                tap_action:
+                  action: toggle
+              - type: custom:mushroom-entity-card
+                entity: button.si_gateway_reset_smoke_alarm
+                name: Reset alarm
+                icon: mdi:restart
+                tap_action:
+                  action: toggle
+
+  # ===========================================================================
+  - title: Inverters
+    path: inverters
+    icon: mdi:sync
+    type: sections
+    max_columns: 3
+    dense_section_placement: true
+    sections:
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Inverter 1 · master
+            heading_style: title
+            icon: mdi:numeric-1-box-outline
+
+          - type: grid
+            columns: 2
+            square: false
+            cards:
+              - type: custom:mushroom-template-card
+                primary: Output
+                secondary: "{{ states('sensor.si_gateway_inverter_1_inverter_power') | int(0) }} W"
+                icon: mdi:sine-wave
+                icon_color: purple
+                entity: sensor.si_gateway_inverter_1_inverter_power
+              - type: custom:mushroom-template-card
+                primary: Solar
+                secondary: "{{ states('sensor.si_gateway_inverter_1_solar_power') | int(0) }} W"
+                icon: mdi:solar-power
+                icon_color: amber
+                entity: sensor.si_gateway_inverter_1_solar_power
+              - type: custom:mushroom-template-card
+                primary: Load
+                secondary: "{{ states('sensor.si_gateway_inverter_1_load_power') | int(0) }} W"
+                icon: mdi:home-lightning-bolt
+                icon_color: blue
+                entity: sensor.si_gateway_inverter_1_load_power
+              - type: custom:mushroom-template-card
+                primary: Battery
+                secondary: >-
+                  {% set p = states('sensor.si_gateway_inverter_1_battery_power') | int(0) %}
+                  {% if p < -50 %}in {{ p | abs }} W{% elif p > 50 %}out {{ p }} W{% else %}idle{% endif %}
+                icon: mdi:battery
+                icon_color: green
+                entity: sensor.si_gateway_inverter_1_battery_power
+
+          - type: entities
+            entities:
+              - entity: sensor.si_gateway_inverter_overall_state
+                name: State
+              - entity: sensor.si_gateway_inverter_1_grid_ct_power
+                name: Grid CT
+              - entity: sensor.si_gateway_inverter_inverter_voltage
+                name: Output voltage
+              - entity: sensor.si_gateway_inverter_inverter_frequency
+                name: Output frequency
+              - type: divider
+              - entity: sensor.si_gateway_inverter_pv1_power
+                name: PV1
+              - entity: sensor.si_gateway_inverter_pv1_voltage
+                name: PV1 voltage
+              - entity: sensor.si_gateway_inverter_pv2_power
+                name: PV2
+              - entity: sensor.si_gateway_inverter_pv2_voltage
+                name: PV2 voltage
+              - entity: sensor.si_gateway_inverter_1_day_pv_energy
+                name: Solar today
+              - type: divider
+              - entity: sensor.si_gateway_inverter_radiator_temperature
+                name: Radiator
+              - entity: sensor.si_gateway_inverter_dc_transformer_temperature
+                name: DC transformer
+              - entity: sensor.si_gateway_inverter_battery_temperature
+                name: Battery temperature
+              - entity: sensor.si_gateway_inverter_serial
+                name: Serial
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Inverter 2
+            heading_style: title
+            icon: mdi:numeric-2-box-outline
+            badges:
+              - type: entity
+                entity: binary_sensor.si_gateway_inverter_2_online
+                show_state: true
+                color: green
+
+          - type: grid
+            columns: 2
+            square: false
+            cards:
+              - type: custom:mushroom-template-card
+                primary: Output
+                secondary: "{{ states('sensor.si_gateway_inverter_2_inverter_power') | int(0) }} W"
+                icon: mdi:sine-wave
+                icon_color: purple
+                entity: sensor.si_gateway_inverter_2_inverter_power
+              - type: custom:mushroom-template-card
+                primary: Solar
+                secondary: "{{ states('sensor.si_gateway_inverter_2_solar_power') | int(0) }} W"
+                icon: mdi:solar-power
+                icon_color: amber
+                entity: sensor.si_gateway_inverter_2_solar_power
+              - type: custom:mushroom-template-card
+                primary: Load
+                secondary: "{{ states('sensor.si_gateway_inverter_2_load_power') | int(0) }} W"
+                icon: mdi:home-lightning-bolt
+                icon_color: blue
+                entity: sensor.si_gateway_inverter_2_load_power
+              - type: custom:mushroom-template-card
+                primary: Battery
+                secondary: >-
+                  {% set p = states('sensor.si_gateway_inverter_2_battery_power') | int(0) %}
+                  {% if p < -50 %}in {{ p | abs }} W{% elif p > 50 %}out {{ p }} W{% else %}idle{% endif %}
+                icon: mdi:battery
+                icon_color: green
+                entity: sensor.si_gateway_inverter_2_battery_power
+
+          - type: entities
+            entities:
+              - entity: sensor.si_gateway_inverter_2_overall_state
+                name: State
+              - entity: sensor.si_gateway_inverter_2_grid_ct_power
+                name: Grid CT
+              - entity: sensor.si_gateway_inverter_2_inverter_voltage
+                name: Output voltage
+              - entity: sensor.si_gateway_inverter_2_inverter_frequency
+                name: Output frequency
+              - type: divider
+              - entity: sensor.si_gateway_inverter_2_pv1_power
+                name: PV1
+              - entity: sensor.si_gateway_inverter_2_pv1_voltage
+                name: PV1 voltage
+              - entity: sensor.si_gateway_inverter_2_pv2_power
+                name: PV2
+              - entity: sensor.si_gateway_inverter_2_pv2_voltage
+                name: PV2 voltage
+              - entity: sensor.si_gateway_inverter_2_day_pv_energy
+                name: Solar today
+              - type: divider
+              - entity: sensor.si_gateway_inverter_2_radiator_temperature
+                name: Radiator
+              - entity: sensor.si_gateway_inverter_2_dc_transformer_temperature
+                name: DC transformer
+              - entity: sensor.si_gateway_inverter_2_battery_soc
+                name: SOC as inverter 2 sees it
+              - entity: sensor.si_gateway_inverter_2_serial
+                name: Serial
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Side by side
+            heading_style: title
+            icon: mdi:compare-horizontal
+
+          - type: custom:apexcharts-card
+            header:
+              show: true
+              title: Output
+              show_states: true
+              colorize_states: true
+            graph_span: 24h
+            apex_config:
+              chart:
+                height: 260
+              stroke:
+                width: 2
+            series:
+              - entity: sensor.si_gateway_inverter_1_inverter_power
+                name: Inverter 1
+                curve: smooth
+                color: "#7e57c2"
+              - entity: sensor.si_gateway_inverter_2_inverter_power
+                name: Inverter 2
+                curve: smooth
+                color: "#26a69a"
+
+          - type: custom:apexcharts-card
+            header:
+              show: true
+              title: Solar
+              show_states: true
+              colorize_states: true
+            graph_span: 24h
+            apex_config:
+              chart:
+                height: 260
+              stroke:
+                width: 2
+            series:
+              - entity: sensor.si_gateway_inverter_1_solar_power
+                name: Inverter 1
+                type: area
+                opacity: 0.25
+                curve: smooth
+                color: "#ffb300"
+              - entity: sensor.si_gateway_inverter_2_solar_power
+                name: Inverter 2
+                type: area
+                opacity: 0.25
+                curve: smooth
+                color: "#f4511e"
+
+          - type: custom:apexcharts-card
+            header:
+              show: true
+              title: Radiator temperature
+              show_states: true
+              colorize_states: true
+            graph_span: 24h
+            apex_config:
+              chart:
+                height: 220
+            series:
+              - entity: sensor.si_gateway_inverter_radiator_temperature
+                name: Inverter 1
+                curve: smooth
+                color: "#7e57c2"
+              - entity: sensor.si_gateway_inverter_2_radiator_temperature
+                name: Inverter 2
+                curve: smooth
+                color: "#26a69a"
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: How the totals add up
+            heading_style: title
+            icon: mdi:sigma
+
+          - type: markdown
+            content: >
+              Solar, battery and inverter output are always the two inverters
+              added together. Pick **Grid** "Master CT" when one clamp measures
+              the whole house, and **Load** "Master only" if the master already
+              reports the whole house — whichever makes the totals match the
+              meter and the master's own screen.
+
+          - type: entities
+            entities:
+              - entity: select.si_gateway_parallel_grid_reading
+                name: Grid
+              - entity: select.si_gateway_parallel_load_reading
+                name: Load
+              - entity: sensor.si_gateway_si_inverter_config
+                name: Gateway config
+
+  # ===========================================================================
+  - title: Settings
+    path: settings
+    icon: mdi:cog
+    type: sections
+    max_columns: 2
+    dense_section_placement: true
+    sections:
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Inverter 1 · master
+            heading_style: title
+            icon: mdi:numeric-1-box-outline
+
+          - type: markdown
+            content: >
+              Writes straight to the master over Modbus. Battery Boost acts on
+              the master only.
+
+          - type: custom:mushroom-entity-card
+            entity: select.si_gateway_inverter_work_mode
+            name: Work mode
+            icon: mdi:cog-transfer
+          - type: custom:mushroom-entity-card
+            entity: select.si_gateway_inverter_energy_pattern
+            name: Energy pattern
+            icon: mdi:sine-wave
+          - type: grid
+            columns: 3
+            square: false
+            cards:
+              - type: custom:mushroom-entity-card
+                entity: switch.si_gateway_inverter_toggle_system_timer
+                name: Timer
+                icon: mdi:timer-cog
+                layout: vertical
+                tap_action:
+                  action: toggle
+              - type: custom:mushroom-entity-card
+                entity: switch.si_gateway_inverter_toggle_grid_charge
+                name: Grid charge
+                icon: mdi:transmission-tower-import
+                layout: vertical
+                tap_action:
+                  action: toggle
+              - type: custom:mushroom-entity-card
+                entity: switch.si_gateway_inverter_toggle_solar_sell
+                name: Solar sell
+                icon: mdi:cash-sync
+                layout: vertical
+                tap_action:
+                  action: toggle
+          - type: custom:mushroom-number-card
+            entity: number.si_gateway_inverter_grid_charge_battery_current
+            name: Grid charge current
+            display_mode: slider
+          - type: custom:mushroom-number-card
+            entity: number.si_gateway_inverter_battery_max_charge_current
+            name: Max charge current
+            display_mode: slider
+          - type: custom:mushroom-number-card
+            entity: number.si_gateway_inverter_battery_max_discharge_current
+            name: Max discharge current
+            display_mode: slider
+
+          - type: entities
+            title: Time of use
+            entities:
+              - entity: sensor.si_gateway_inverter_time_slot_1
+                name: Slot 1
+              - entity: number.si_gateway_inverter_prog1_capacity
+                name: "  SOC target"
+              - entity: select.si_gateway_inverter_prog1_charge_option
+                name: "  Charge from"
+              - type: divider
+              - entity: sensor.si_gateway_inverter_time_slot_2
+                name: Slot 2
+              - entity: number.si_gateway_inverter_prog2_capacity
+                name: "  SOC target"
+              - entity: select.si_gateway_inverter_prog2_charge_option
+                name: "  Charge from"
+              - type: divider
+              - entity: sensor.si_gateway_inverter_time_slot_3
+                name: Slot 3
+              - entity: number.si_gateway_inverter_prog3_capacity
+                name: "  SOC target"
+              - entity: select.si_gateway_inverter_prog3_charge_option
+                name: "  Charge from"
+              - type: divider
+              - entity: sensor.si_gateway_inverter_time_slot_4
+                name: Slot 4
+              - entity: number.si_gateway_inverter_prog4_capacity
+                name: "  SOC target"
+              - entity: select.si_gateway_inverter_prog4_charge_option
+                name: "  Charge from"
+              - type: divider
+              - entity: sensor.si_gateway_inverter_time_slot_5
+                name: Slot 5
+              - entity: number.si_gateway_inverter_prog5_capacity
+                name: "  SOC target"
+              - entity: select.si_gateway_inverter_prog5_charge_option
+                name: "  Charge from"
+              - type: divider
+              - entity: sensor.si_gateway_inverter_time_slot_6
+                name: Slot 6
+              - entity: number.si_gateway_inverter_prog6_capacity
+                name: "  SOC target"
+              - entity: select.si_gateway_inverter_prog6_charge_option
+                name: "  Charge from"
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Inverter 2
+            heading_style: title
+            icon: mdi:numeric-2-box-outline
+
+          - type: markdown
+            content: >
+              Inverter 2 keeps its own settings. If its slots already follow the
+              master after you change one there, you can leave this side alone.
+
+          - type: custom:mushroom-entity-card
+            entity: select.si_gateway_inverter_2_energy_pattern
+            name: Energy pattern
+            icon: mdi:sine-wave
+          - type: grid
+            columns: 3
+            square: false
+            cards:
+              - type: custom:mushroom-entity-card
+                entity: switch.si_gateway_inverter_2_toggle_system_timer
+                name: Timer
+                icon: mdi:timer-cog
+                layout: vertical
+                tap_action:
+                  action: toggle
+              - type: custom:mushroom-entity-card
+                entity: switch.si_gateway_inverter_2_toggle_grid_charge
+                name: Grid charge
+                icon: mdi:transmission-tower-import
+                layout: vertical
+                tap_action:
+                  action: toggle
+              - type: custom:mushroom-entity-card
+                entity: switch.si_gateway_inverter_2_toggle_solar_sell
+                name: Solar sell
+                icon: mdi:cash-sync
+                layout: vertical
+                tap_action:
+                  action: toggle
+          - type: custom:mushroom-number-card
+            entity: number.si_gateway_inverter_2_grid_charge_battery_current
+            name: Grid charge current
+            display_mode: slider
+
+          - type: entities
+            title: Time of use
+            entities:
+              - entity: number.si_gateway_inverter_2_prog1_time
+                name: Slot 1 start (HHMM)
+              - entity: number.si_gateway_inverter_2_prog1_capacity
+                name: "  SOC target"
+              - entity: select.si_gateway_inverter_2_prog1_charge_option
+                name: "  Charge from"
+              - type: divider
+              - entity: number.si_gateway_inverter_2_prog2_time
+                name: Slot 2 start (HHMM)
+              - entity: number.si_gateway_inverter_2_prog2_capacity
+                name: "  SOC target"
+              - entity: select.si_gateway_inverter_2_prog2_charge_option
+                name: "  Charge from"
+              - type: divider
+              - entity: number.si_gateway_inverter_2_prog3_time
+                name: Slot 3 start (HHMM)
+              - entity: number.si_gateway_inverter_2_prog3_capacity
+                name: "  SOC target"
+              - entity: select.si_gateway_inverter_2_prog3_charge_option
+                name: "  Charge from"
+              - type: divider
+              - entity: number.si_gateway_inverter_2_prog4_time
+                name: Slot 4 start (HHMM)
+              - entity: number.si_gateway_inverter_2_prog4_capacity
+                name: "  SOC target"
+              - entity: select.si_gateway_inverter_2_prog4_charge_option
+                name: "  Charge from"
+              - type: divider
+              - entity: number.si_gateway_inverter_2_prog5_time
+                name: Slot 5 start (HHMM)
+              - entity: number.si_gateway_inverter_2_prog5_capacity
+                name: "  SOC target"
+              - entity: select.si_gateway_inverter_2_prog5_charge_option
+                name: "  Charge from"
+              - type: divider
+              - entity: number.si_gateway_inverter_2_prog6_time
+                name: Slot 6 start (HHMM)
+              - entity: number.si_gateway_inverter_2_prog6_capacity
+                name: "  SOC target"
+              - entity: select.si_gateway_inverter_2_prog6_charge_option
+                name: "  Charge from"
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Gateway
+            heading_style: title
+            icon: mdi:router-wireless
+
+          - type: entities
+            entities:
+              - entity: number.si_gateway_electricity_tariff
+                name: Tariff
+              - entity: number.si_gateway_si_boost_duration
+                name: Boost duration
+              - entity: number.si_gateway_si_boost_charge_current
+                name: Boost charge current
+              - type: divider
+              - entity: sensor.si_gateway_si_firmware_version
+                name: Firmware
+              - entity: sensor.si_gateway_si_build_name
+                name: Build
+              - entity: sensor.si_gateway_si_ota_status
+                name: OTA
+              - entity: sensor.si_gateway_si_identity
+                name: Identity
+              - entity: sensor.si_gateway_si_serial
+                name: SI serial
+              - entity: sensor.si_gateway_si_wifi_connected_to
+                name: WiFi
+              - entity: light.si_gateway_status_led
+                name: Status LED

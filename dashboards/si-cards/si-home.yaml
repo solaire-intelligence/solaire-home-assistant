@@ -1,0 +1,432 @@
+# SI Home: the SI app's look, as a Home Assistant dashboard
+#
+# Needs the SI cards (cards/si-heat-cards.js). Add it once under
+#   Settings > Dashboards > ⋮ > Resources > Add resource
+#     URL   https://portal.solaire-intelligence.co.za/ha/si-heat-cards.js
+#     Type  JavaScript module
+# then paste this whole file into a new dashboard's raw configuration editor.
+#
+# Written for the stock entity IDs: si_gateway, si_pool, si_water, si_heat_pump.
+# If yours carry a suffix (si_gateway_6194e0 ...) run tools/retarget.sh first.
+# Anything you don't have simply shows "—"; nothing breaks.
+
+title: SI Home
+views:
+  - title: Home
+    path: home
+    icon: mdi:home-lightning-bolt
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        cards:
+          - type: custom:si-energy-card
+            name: Energy
+            pv: sensor.si_gateway_inverter_solar_power
+            load: sensor.si_gateway_inverter_load_power
+            battery: sensor.si_gateway_inverter_battery_power
+            grid: sensor.si_gateway_inverter_grid_power
+            soc: sensor.si_gateway_inverter_battery_soc
+            score: sensor.si_gateway_si_surplus_scale
+            tier: sensor.si_gateway_si_surplus_tier
+            peak_kw: number.si_gateway_si_solar_peak_kw
+            grid_voltage: sensor.si_gateway_inverter_grid_voltage
+      - type: grid
+        cards:
+          - type: custom:si-panel-card
+            name: Today
+            icon: mdi:white-balance-sunny
+            color: '#fbbf24'
+            power: sensor.si_gateway_inverter_solar_power
+            running_above: 50
+            on_text: Making solar
+            off_text: After sunset
+            energy: sensor.si_gateway_inverter_day_pv_energy
+            energy_label: solar today
+            groups:
+              - rows:
+                  - entity: sensor.si_gateway_inverter_day_pv_energy
+                    name: Solar
+                    decimals: 1
+                  - entity: sensor.si_gateway_inverter_day_load_energy
+                    name: House
+                    decimals: 1
+                  - entity: sensor.si_gateway_inverter_day_grid_import
+                    name: From the grid
+                    decimals: 1
+                  - entity: sensor.si_gateway_solar_independence_today
+                    name: Self-powered
+                    decimals: 0
+              - title: Savings
+                rows:
+                  - entity: sensor.si_gateway_solar_savings_today
+                    name: Today
+                    color: '#22c55e'
+                    decimals: 2
+                  - entity: sensor.si_gateway_solar_savings_month
+                    name: This month
+                    decimals: 0
+                  - entity: sensor.si_gateway_solar_savings_lifetime
+                    name: Since install
+                    decimals: 0
+                  - entity: number.si_gateway_electricity_tariff
+                    name: Tariff (R/kWh)
+            footer:
+              template: >-
+                {% set kwh = states('sensor.si_gateway_inverter_day_pv_energy') | float(0) %}
+                {% set fact = now().timetuple().tm_yday % 6 %}
+                {% if kwh < 0.1 %}Waiting for the sun…
+                {% elif fact == 0 %}🚗 Today's solar could drive an EV {{ (kwh * 5) | round(1) }} km.
+                {% elif fact == 1 %}🌍 You avoided ~{{ (kwh * 0.9) | round(1) }} kg of CO₂.
+                {% elif fact == 2 %}☕ {{ (kwh / 0.1) | round(0) }} kettles of boiled water.
+                {% elif fact == 3 %}📱 {{ (kwh * 278) | round(0) }} phone charges.
+                {% elif fact == 4 %}🚿 Equivalent to {{ (kwh / 2.5) | round(1) }} hot showers.
+                {% else %}🏊 Powers {{ (kwh / 1.2) | round(1) }} hours of pool pump runtime.{% endif %}
+      - type: grid
+        cards:
+          - type: custom:si-loads-card
+            name: Power users
+            total: sensor.si_gateway_inverter_load_power
+            loads:
+              - name: Pool pump
+                entity: sensor.si_pool_pool_meter_power
+                icon: mdi:pump
+                color: '#22d3ee'
+              - name: Pool heat pump
+                entity: sensor.si_heat_pump_heat_pump_input_power
+                icon: mdi:heat-pump
+                color: '#fb923c'
+                on_above: 250
+              - name: Non-essential
+                entity: sensor.si_gateway_inverter_nonessential_power
+                icon: mdi:power-plug-off
+                color: '#ef4444'
+              - name: AUX
+                entity: sensor.si_gateway_inverter_aux_power
+                icon: mdi:power-socket
+                color: '#ec4899'
+
+  - title: Inverter
+    path: inverter
+    icon: mdi:transmission-tower-export
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        cards:
+          - type: custom:si-flow-card
+            name: Energy flow
+            pv: sensor.si_gateway_inverter_solar_power
+            grid: sensor.si_gateway_inverter_grid_power
+            battery: sensor.si_gateway_inverter_battery_power
+            soc: sensor.si_gateway_inverter_battery_soc
+            load: sensor.si_gateway_inverter_load_power
+            grid_voltage: sensor.si_gateway_inverter_grid_voltage
+            pv_today: sensor.si_gateway_inverter_day_pv_energy
+            load_today: sensor.si_gateway_inverter_day_load_energy
+            score: sensor.si_gateway_si_surplus_scale
+            tier: sensor.si_gateway_si_surplus_tier
+            noness: sensor.si_gateway_inverter_nonessential_power
+            noness_loads:
+              - geyser
+              - pool
+      - type: grid
+        cards:
+          - type: custom:si-panel-card
+            name: Inverter controls
+            icon: mdi:tune-variant
+            color: '#f59e0b'
+            headline_entity: select.si_gateway_inverter_work_mode
+            groups:
+              - rows:
+                  - entity: select.si_gateway_inverter_work_mode
+                    name: Work mode
+                    dropdown: true
+                  - entity: select.si_gateway_inverter_energy_pattern
+                    name: Energy strategy
+                    dropdown: true
+                  - entity: switch.si_gateway_inverter_toggle_system_timer
+                    name: Use timer
+                  - entity: switch.si_gateway_inverter_toggle_grid_charge
+                    name: Grid charge
+                  - entity: switch.si_gateway_inverter_toggle_solar_sell
+                    name: Solar export
+                  - entity: number.si_gateway_inverter_grid_charge_battery_current
+                    name: Grid charge amps
+          - type: custom:si-panel-card
+            name: Battery Boost
+            icon: mdi:battery-arrow-up
+            color: '#22c55e'
+            state: switch.si_gateway_si_battery_boost
+            on_text: Boosting
+            off_text: 'Off'
+            groups:
+              - rows:
+                  - entity: switch.si_gateway_si_battery_boost
+                    name: Boost
+                  - entity: number.si_gateway_si_boost_duration
+                    name: Duration
+                  - entity: number.si_gateway_si_boost_charge_current
+                    name: Charge current
+                  - entity: sensor.si_gateway_si_boost_remaining
+                    name: Time left
+      - type: grid
+        cards:
+          - type: custom:si-panel-card
+            name: Timer SOC targets
+            icon: mdi:battery-clock
+            color: '#22c55e'
+            headline: Programme slots
+            groups:
+              - rows:
+                  - entity: number.si_gateway_inverter_prog1_capacity
+                    name: Slot 1
+                  - entity: number.si_gateway_inverter_prog2_capacity
+                    name: Slot 2
+                  - entity: number.si_gateway_inverter_prog3_capacity
+                    name: Slot 3
+                  - entity: number.si_gateway_inverter_prog4_capacity
+                    name: Slot 4
+                  - entity: number.si_gateway_inverter_prog5_capacity
+                    name: Slot 5
+                  - entity: number.si_gateway_inverter_prog6_capacity
+                    name: Slot 6
+
+  - title: Pool
+    path: pool
+    icon: mdi:pool
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        cards:
+          - type: custom:si-heatpump-card
+            device: si_heat_pump
+            name: Pool heat pump
+      - type: grid
+        cards:
+          - type: custom:si-panel-card
+            name: Pool
+            icon: mdi:pool
+            color: '#22d3ee'
+            state: switch.si_pool_pump
+            power: sensor.si_pool_pool_meter_power
+            on_text: Pump running
+            off_text: Pump off
+            temperature: sensor.si_pool_pool_temperature
+            temperature_label: Water
+            alerts:
+              - entity: binary_sensor.si_pool_dry_run_tripped
+                text: Dry run tripped — no flow. Check the supply, then reset.
+                button: button.si_pool_dry_run_reset
+              - entity: binary_sensor.si_pool_filter_needs_attention
+                text: Filter needs attention
+                color: '#f59e0b'
+            groups:
+              - rows:
+                  - entity: switch.si_pool_pump
+                    name: Pump
+                  - entity: switch.si_pool_light
+                    name: Light
+                  - entity: switch.si_pool_heat_pump_enable
+                    name: Heating allowed
+                  - entity: number.si_pool_pool_target_temperature
+                    name: Target
+              - title: Why it is doing that
+                rows:
+                  - type: score
+                    entity: sensor.si_pool_ecm_value
+                    name: ECM
+                  - entity: switch.si_pool_ecm_enable
+                    name: Run on solar (ECM)
+                  - entity: sensor.si_pool_ecm_pump_reason
+                    name: Pump
+                  - entity: sensor.si_pool_ecm_heater_reason
+                    name: Heater
+      - type: grid
+        cards:
+          - type: custom:si-panel-card
+            name: Pump timer & health
+            icon: mdi:timer-cog-outline
+            color: '#22d3ee'
+            headline: Schedule
+            groups:
+              - rows:
+                  - entity: switch.si_pool_pump_timer_enable
+                    name: Timer
+                  - entity: number.si_pool_pump_start_hour
+                    name: Run 1 start
+                  - entity: number.si_pool_pump_stop_hour
+                    name: Run 1 stop
+                  - entity: number.si_pool_pump_2_start_hour
+                    name: Run 2 start
+                  - entity: number.si_pool_pump_2_stop_hour
+                    name: Run 2 stop
+              - title: Health
+                rows:
+                  - entity: sensor.si_pool_filter_status
+                    name: Filter
+                  - entity: switch.si_pool_dry_run_protection_enable
+                    name: Dry-run protection
+                  - entity: sensor.si_pool_pool_meter_voltage
+                    name: Supply
+                    decimals: 0
+                  - entity: sensor.si_pool_pool_meter_current
+                    name: Pump current
+                    decimals: 2
+
+  - title: Water
+    path: water
+    icon: mdi:water-pump
+    type: sections
+    max_columns: 2
+    sections:
+      - type: grid
+        cards:
+          - type: custom:si-water-card
+            name: Water tank
+            level: sensor.si_water_tank_level
+            volume: sensor.si_water_tank_volume_l
+            capacity: number.si_water_tank_total_volume_config_l
+            inflow: sensor.si_water_water_inflow_rate_esp
+            outflow: sensor.si_water_water_outflow_rate_esp
+            inflow_today: sensor.si_water_water_inflow_today_esp
+            outflow_today: sensor.si_water_water_outflow_today_esp
+            pump: switch.si_water_borehole_pump
+            low_tank: binary_sensor.si_water_low_tank_warning
+            low_level: number.si_water_low_level_warning_config
+            groups:
+              - title: Recent water use
+                rows:
+                  - entity: sensor.si_water_last_water_event
+                    name: Last
+                    decimals: 0
+                    show_time: true
+                  - entity: sensor.si_water_previous_water_event
+                    name: Before that
+                    decimals: 0
+                  - entity: sensor.si_water_earlier_water_event
+                    name: Earlier
+                    decimals: 0
+              - title: Totals
+                rows:
+                  - entity: sensor.si_water_water_inflow_month_esp
+                    name: In this month
+                    decimals: 0
+                  - entity: sensor.si_water_water_outflow_month_esp
+                    name: Out this month
+                    decimals: 0
+                  - entity: sensor.si_water_water_inflow_total_esp
+                    name: In since install
+                    decimals: 0
+                  - entity: sensor.si_water_water_outflow_total_esp
+                    name: Out since install
+                    decimals: 0
+      - type: grid
+        cards:
+          - type: custom:si-panel-card
+            name: Borehole
+            icon: mdi:water-pump
+            color: '#3b82f6'
+            state: switch.si_water_borehole_pump
+            on_text: Pumping
+            off_text: 'Off'
+            headline_entity: sensor.si_water_water_system_status
+            alerts:
+              - entity: binary_sensor.si_water_borehole_fault
+                text: Borehole fault — no flow while pumping. Check, then reset.
+                button: button.si_water_borehole_fault_reset
+            groups:
+              - rows:
+                  - entity: switch.si_water_borehole_pump
+                    name: Pump
+                  - entity: switch.si_water_auto_mode
+                    name: Auto mode
+                  - entity: switch.si_water_borehole_enabled
+                    name: Borehole enabled
+          - type: custom:si-panel-card
+            name: Tank settings
+            icon: mdi:cog
+            color: '#22d3ee'
+            headline: Calibration
+            groups:
+              - rows:
+                  - entity: number.si_water_tank_total_volume_config_l
+                    name: Tank size (L)
+                  - entity: number.si_water_tank_height_config_cm
+                    name: Tank height (cm)
+                  - entity: number.si_water_low_level_warning_config
+                    name: Low-water warning (%)
+                  - type: buttons
+                    columns: 2
+                    buttons:
+                      - entity: button.si_water_reset_water_events
+                        name: Reset events
+                        icon: mdi:history
+                      - entity: button.si_water_reset_water_totals
+                        name: Reset totals
+                        icon: mdi:restore
+
+  - title: Statistics
+    path: statistics
+    icon: mdi:chart-areaspline
+    type: sections
+    max_columns: 2
+    sections:
+      - type: grid
+        cards:
+          - type: custom:si-panel-card
+            name: Solar energy
+            icon: mdi:chart-bar
+            color: '#fbbf24'
+            power: sensor.si_gateway_inverter_solar_power
+            running_above: 50
+            on_text: Making solar
+            off_text: After sunset
+            energy: sensor.si_gateway_inverter_day_pv_energy
+            energy_label: solar today
+            groups:
+              - title: Today
+                rows:
+                  - entity: sensor.si_gateway_inverter_day_pv_energy
+                    name: Solar
+                    decimals: 1
+                  - entity: sensor.si_gateway_inverter_day_load_energy
+                    name: House
+                    decimals: 1
+                  - entity: sensor.si_gateway_inverter_day_grid_import
+                    name: From the grid
+                    decimals: 1
+                  - entity: sensor.si_gateway_inverter_day_grid_export
+                    name: To the grid
+                    decimals: 1
+                  - entity: sensor.si_gateway_inverter_day_battery_charge
+                    name: Into the battery
+                    decimals: 1
+                  - entity: sensor.si_gateway_inverter_day_battery_discharge
+                    name: Out of the battery
+                    decimals: 1
+      - type: grid
+        cards:
+          - type: custom:si-panel-card
+            name: Since install
+            icon: mdi:counter
+            color: '#22c55e'
+            headline_entity: sensor.si_gateway_solar_savings_lifetime
+            groups:
+              - rows:
+                  - entity: sensor.si_gateway_inverter_total_load_energy
+                    name: House used
+                    decimals: 0
+                  - entity: sensor.si_gateway_inverter_total_grid_import
+                    name: From the grid
+                    decimals: 0
+                  - name: Self-powered
+                    template: >-
+                      {% set l = states('sensor.si_gateway_inverter_total_load_energy')|float(0) %}{% set
+                      g = states('sensor.si_gateway_inverter_total_grid_import')|float(0) %}{{
+                      (((l-g)/l*100) if l > 0 else 0) | round(0) | int }}%
+                  - entity: sensor.si_gateway_solar_savings_lifetime
+                    name: Saved
+                    color: '#22c55e'
+                    decimals: 0

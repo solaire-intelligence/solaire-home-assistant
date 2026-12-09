@@ -100,6 +100,7 @@ Full explainer, including a live demo you can try without any hardware:
 |---|---|---|
 | SI Gateway — single-phase inverter | [`core/si-gateway-1phase.yaml`](dashboards/core/si-gateway-1phase.yaml) | [`pro/si-gateway-1phase.yaml`](dashboards/pro/si-gateway-1phase.yaml) |
 | SI Gateway — three-phase inverter | [`core/si-gateway-3phase.yaml`](dashboards/core/si-gateway-3phase.yaml) | [`pro/si-gateway-3phase.yaml`](dashboards/pro/si-gateway-3phase.yaml) |
+| SI Gateway — two single-phase inverters in parallel | [`core/si-gateway-1phase-parallel.yaml`](dashboards/core/si-gateway-1phase-parallel.yaml) | [`pro/si-gateway-1phase-parallel.yaml`](dashboards/pro/si-gateway-1phase-parallel.yaml) |
 | SI Water — tank & borehole | [`core/si-water.yaml`](dashboards/core/si-water.yaml) | [`pro/si-water.yaml`](dashboards/pro/si-water.yaml) |
 | SI Pool — pump, heater, light | [`core/si-pool.yaml`](dashboards/core/si-pool.yaml) | [`pro/si-pool.yaml`](dashboards/pro/si-pool.yaml) |
 | SI Access — single gate | [`core/si-access.yaml`](dashboards/core/si-access.yaml) | [`pro/si-access.yaml`](dashboards/pro/si-access.yaml) |
@@ -124,6 +125,15 @@ SI Access is one board doing one job — pulse the opener's own pushbutton input
 read a status contact back. Whether that is a driveway gate or a garage door is
 a matter of what it is wired to, so the two files differ only in wording and
 icons. Pick whichever reads right for the installation.
+
+### SI cards — the SI app's look, inside Home Assistant
+
+[`si-cards/si-home.yaml`](dashboards/si-cards/si-home.yaml) is a full dashboard —
+Home, Inverter, Pool, Water and Statistics — drawn with our own Lovelace cards
+([`cards/si-heat-cards.js`](cards/si-heat-cards.js)): the live energy card with the
+SI Surplus Scale, the animated flow card, the pool heat pump schematic, the water
+tank and a ranked "power users" list. One resource to add, nothing from HACS.
+See [docs/si-cards.md](docs/si-cards.md).
 
 There is also an [`examples/`](examples) folder for bespoke setups that are not
 shipping products — currently a two-gate property linked over ESP-NOW.
