@@ -1,0 +1,261 @@
+# SI EV Charger — Home Assistant dashboard section (sections view)
+# Needs HACS: button-card, mini-graph-card. Entities: the SI EV Charger
+# device adopted as "SI EV Charger" (entity ids si_ev_charger_*). If HA
+# prefixed them with an area (e.g. laundry_si_ev_charger_*), find/replace.
+# Charge now / Charge on surplus / Stop each ask to confirm.
+type: grid
+cards:
+- type: heading
+  heading: Charger
+  heading_style: title
+  icon: mdi:ev-station
+- type: custom:button-card
+  entity: sensor.si_ev_charger_ev_status
+  triggers_update:
+  - sensor.si_ev_charger_ev_power
+  - sensor.si_ev_charger_ev_last_action
+  - select.si_ev_charger_ev_charge_mode
+  - switch.si_ev_charger_ev_charge_now
+  - sensor.si_ev_charger_ecm_value
+  - binary_sensor.si_ev_charger_ev_charger_connected
+  show_name: false
+  show_icon: false
+  show_state: false
+  tap_action:
+    action: more-info
+    entity: sensor.si_ev_charger_ev_power
+  grid_options:
+    columns: 12
+  styles:
+    card:
+    - padding: 16px
+    - border: none
+    - color: white
+    - min-height: 190px
+    - background: '[[[ const s=entity.state; return s==="Charging" ? "radial-gradient(120% 120% at 100% 0%, rgba(34,197,94,.35) 0%, rgba(24,24,27,1) 55%)" : (states["select.si_ev_charger_ev_charge_mode"]?.state==="Solar"
+        ? "radial-gradient(120% 120% at 100% 0%, rgba(250,204,21,.28) 0%, rgba(24,24,27,1) 55%)" : "linear-gradient(160deg,#27272a 0%,#18181b 100%)") ]]]'
+    - text-align: left
+    grid:
+    - grid-template-areas: '"top" "mid" "bottom"'
+    - grid-template-rows: auto 1fr auto
+    - grid-template-columns: 100%
+    - height: 100%
+    - justify-items: stretch
+    custom_fields:
+      top:
+      - justify-self: stretch
+      - width: 100%
+      mid:
+      - justify-self: stretch
+      - align-self: center
+      - width: 100%
+      bottom:
+      - justify-self: stretch
+      - width: 100%
+  custom_fields:
+    top: "[[[\n  const mode = states['select.si_ev_charger_ev_charge_mode']?.state;\n  const now = states['switch.si_ev_charger_ev_charge_now']?.state === 'on';\n  const chip = now ? ['⚡ Charge now','#22c55e']\
+      \ : mode === 'Solar' ? ['☀ On surplus','#facc15'] : ['Manual','#a1a1aa'];\n  return '<div style=\"display:flex;width:100%;text-align:left;justify-content:space-between;align-items:flex-start;gap:8px\"\
+      >'\n    + '<div><div style=\"font-weight:700;font-size:16px\">EV Charger</div><div style=\"opacity:.65;font-size:12px\">Solaire Intelligence · 7 kW</div></div>'\n    + '<span style=\"font-size:12px;font-weight:600;padding:4px\
+      \ 10px;border-radius:999px;color:'+chip[1]+';background:'+chip[1]+'22;border:1px solid '+chip[1]+'66;white-space:nowrap\">'+chip[0]+'</span></div>';\n]]]"
+    mid: "[[[\n  const st = entity.state;\n  const solar = states['select.si_ev_charger_ev_charge_mode']?.state === 'Solar';\n  const linked = states['binary_sensor.si_ev_charger_ev_charger_connected']?.state;\n\
+      \  const w = parseFloat(states['sensor.si_ev_charger_ev_power']?.state);\n  const ecm = states['sensor.si_ev_charger_ecm_value']?.state;\n  const map = { Charging:['Charging','#4ade80'], Preparing:\
+      \ solar?['Waiting for surplus','#facc15']:['Plugged in','#38bdf8'],\n    SuspendedEV:['Car not charging','#38bdf8'], SuspendedEVSE: solar?['Waiting for surplus','#facc15']:['Paused','#f59e0b'],\n\
+      \    Finishing:['Finished','#38bdf8'], Available:['Ready','#d4d4d8'], Connected:['Ready','#d4d4d8'], Faulted:['Fault','#f87171'], Unavailable:['Unavailable','#a1a1aa'] };\n  let [head,col] = linked\
+      \ === 'off' || st === 'Offline' ? ['Charger not reachable','#f59e0b'] : (map[st] || ['Connecting','#a1a1aa']);\n  const kw = st === 'Charging' && !isNaN(w) ? (w/1000).toFixed(1)+' kW' : '';\n  const\
+      \ sub = st === 'Charging' ? (solar ? 'from solar surplus' : 'into the car') : solar ? 'Solar surplus now ' + (isNaN(parseFloat(ecm)) ? '—' : Math.round(parseFloat(ecm))) + ' / 20' : '';\n  return\
+      \ '<div style=\"text-align:left;width:100%\"><div style=\"font-size:28px;font-weight:800;line-height:1.1;color:'+col+'\">'+head+(kw?' <span style=\"color:white\">'+kw+'</span>':'')+'</div>'\n    +\
+      \ (sub ? '<div style=\"opacity:.75;font-size:13px;margin-top:4px\">'+sub+'</div>' : '') + '</div>';\n]]]"
+    bottom: "[[[\n  const a = states['sensor.si_ev_charger_ev_last_action']?.state;\n  const charging = entity.state === 'Charging';\n  const line = a && a !== 'unknown' && a !== '' ? a.replace(/^(\\d\\\
+      d:\\d\\d) /,'$1 · ').replace(/ - /g,' — ') : '';\n  const bar = charging ? '<div style=\"height:4px;border-radius:2px;margin-top:10px;background:repeating-linear-gradient(90deg,#22c55e 0 12px,rgba(34,197,94,.25)\
+      \ 12px 20px);background-size:40px 4px;animation:si-flow 1.2s linear infinite\"></div>' : '';\n  return (line ? '<div style=\"font-size:12px;padding:6px 10px;text-align:left;border-radius:10px;background:rgba(255,255,255,.08)\"\
+      >'+line+'</div>' : '') + bar;\n]]]"
+  extra_styles: '@keyframes si-flow { from { background-position: 0 0; } to { background-position: 40px 0; } }
+
+    '
+- type: custom:button-card
+  show_state: false
+  show_icon: true
+  grid_options:
+    columns: 6
+    rows: 1
+  entity: switch.si_ev_charger_ev_charge_now
+  icon: mdi:lightning-bolt
+  name: '[[[ return entity.state==="on" ? "Charging now" : "Charge now" ]]]'
+  tap_action:
+    action: perform-action
+    perform_action: switch.turn_on
+    target:
+      entity_id: switch.si_ev_charger_ev_charge_now
+    confirmation:
+      text: Charge now at the set rate, whatever the sun is doing?
+  styles:
+    card:
+    - height: 56px
+    - border-radius: 14px
+    - font-weight: '700'
+    - font-size: 15px
+    - color: '[[[ return entity.state==="on" ? "#052e16" : "#4ade80" ]]]'
+    - background: '[[[ return entity.state==="on" ? "#22c55e" : "rgba(34,197,94,.14)" ]]]'
+    - border: 1px solid rgba(34,197,94,.55)
+    grid:
+    - grid-template-areas: '"i n"'
+    - grid-template-columns: auto auto
+    - justify-content: center
+    - align-items: center
+    - column-gap: 10px
+    icon:
+    - width: 22px
+    - height: 22px
+    - color: '[[[ return entity.state==="on" ? "#052e16" : "#4ade80" ]]]'
+    img_cell:
+    - width: 24px
+    - height: 24px
+    name:
+    - justify-self: start
+- type: custom:button-card
+  show_state: false
+  show_icon: true
+  grid_options:
+    columns: 6
+    rows: 1
+  entity: select.si_ev_charger_ev_charge_mode
+  icon: mdi:solar-power-variant
+  name: '[[[ return entity.state==="Solar" ? "On surplus" : "Charge on surplus" ]]]'
+  tap_action:
+    action: perform-action
+    perform_action: select.select_next
+    target:
+      entity_id: select.si_ev_charger_ev_charge_mode
+    data:
+      cycle: true
+    confirmation:
+      text: '[[[ return entity.state==="Solar" ? "Turn surplus charging off?" : "Charge only on spare solar from now on?" ]]]'
+  styles:
+    card:
+    - height: 56px
+    - border-radius: 14px
+    - font-weight: '700'
+    - font-size: 15px
+    - color: '[[[ return entity.state==="Solar" ? "#422006" : "#facc15" ]]]'
+    - background: '[[[ return entity.state==="Solar" ? "#facc15" : "rgba(250,204,21,.12)" ]]]'
+    - border: 1px solid rgba(250,204,21,.55)
+    grid:
+    - grid-template-areas: '"i n"'
+    - grid-template-columns: auto auto
+    - justify-content: center
+    - align-items: center
+    - column-gap: 10px
+    icon:
+    - width: 22px
+    - height: 22px
+    - color: '[[[ return entity.state==="Solar" ? "#422006" : "#facc15" ]]]'
+    img_cell:
+    - width: 24px
+    - height: 24px
+    name:
+    - justify-self: start
+- type: custom:button-card
+  show_state: false
+  show_icon: true
+  grid_options:
+    columns: 12
+    rows: 1
+  entity: button.si_ev_charger_ev_stop_charging
+  icon: mdi:stop-circle-outline
+  name: Stop charging
+  tap_action:
+    action: perform-action
+    perform_action: button.press
+    target:
+      entity_id: button.si_ev_charger_ev_stop_charging
+    confirmation:
+      text: Stop charging now?
+  styles:
+    card:
+    - height: 56px
+    - border-radius: 14px
+    - font-weight: '700'
+    - font-size: 15px
+    - color: '#f87171'
+    - background: rgba(239,68,68,.14)
+    - border: 1px solid rgba(239,68,68,.6)
+    grid:
+    - grid-template-areas: '"i n"'
+    - grid-template-columns: auto auto
+    - justify-content: center
+    - align-items: center
+    - column-gap: 10px
+    icon:
+    - width: 22px
+    - height: 22px
+    - color: '#f87171'
+    img_cell:
+    - width: 24px
+    - height: 24px
+    name:
+    - justify-self: start
+- type: tile
+  entity: number.si_ev_charger_ev_current_limit
+  name: Charge rate
+  icon: mdi:speedometer
+  color: green
+  features:
+  - type: numeric-input
+    style: slider
+  grid_options:
+    columns: 12
+- type: tile
+  entity: sensor.si_ev_charger_ev_power
+  name: Power
+  icon: mdi:flash
+  color: green
+  grid_options:
+    columns: 6
+- type: tile
+  entity: sensor.si_ev_charger_ev_session_energy
+  name: This session
+  icon: mdi:battery-charging
+  color: green
+  grid_options:
+    columns: 6
+- type: tile
+  entity: sensor.si_ev_charger_ecm_value
+  name: Solar surplus
+  icon: mdi:white-balance-sunny
+  color: yellow
+  grid_options:
+    columns: 6
+- type: tile
+  entity: sensor.si_ev_charger_ev_energy_total
+  name: Lifetime
+  icon: mdi:counter
+  color: grey
+  grid_options:
+    columns: 6
+- type: custom:mini-graph-card
+  name: Sun vs charge — today
+  icon: mdi:white-balance-sunny
+  hours_to_show: 12
+  points_per_hour: 12
+  line_width: 2
+  hour24: true
+  entities:
+  - entity: sensor.si_ev_charger_ev_power
+    name: Charge power
+    color: '#22c55e'
+    show_fill: true
+  - entity: sensor.si_ev_charger_ecm_value
+    name: Solar surplus
+    color: '#facc15'
+    y_axis: secondary
+    show_fill: false
+  show:
+    labels: true
+    labels_secondary: true
+    legend: true
+    fill: fade
+  lower_bound: 0
+  lower_bound_secondary: 0
+  upper_bound_secondary: 20
+  grid_options:
+    columns: 12
