@@ -81,13 +81,13 @@ cards:
   entity: switch.si_ev_charger_ev_charge_now
   icon: mdi:lightning-bolt
   name: '[[[ return entity.state==="on" ? "Charging now" : "Charge now" ]]]'
+  # A toggle (20 Dec 2026): on = charge now; tap again = hand the charge to
+  # surplus (fw 2026.12.20-01 turns Charge now OFF into a handover, not a
+  # stop). Stopping is the Stop button's job.
   tap_action:
-    action: perform-action
-    perform_action: switch.turn_on
-    target:
-      entity_id: switch.si_ev_charger_ev_charge_now
+    action: toggle
     confirmation:
-      text: Charge now at the set rate, whatever the sun is doing?
+      text: '[[[ return entity.state==="on" ? "Hand this charge over to solar surplus?" : "Charge now at the set rate, whatever the sun is doing?" ]]]'
   styles:
     card:
     - height: 56px
